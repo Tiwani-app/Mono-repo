@@ -145,6 +145,77 @@ const production = easConfig.build?.production;
 assert(productionCandidate?.env?.EXPO_PUBLIC_APP_ENV === 'production', 'productionCandidate must use production app env');
 assert(production?.env?.EXPO_PUBLIC_APP_ENV === 'production', 'production must use production app env');
 assert(easConfig.submit?.production?.ios?.ascAppId === '6785173850', 'EAS submit ascAppId must be Tiwani app id');
+
+// A store build must never pin a test-mode Stripe key: the payment sheet would
+// succeed and the ledger would be credited while no money moved. The live key
+// is supplied by the EAS project environment, so these profiles should either
+// leave it unset or pin a pk_live_ key.
+for (const profile of ['production', 'productionCandidate']) {
+  const key = easConfig.build?.[profile]?.env?.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY;
+  assert(
+    key === undefined || key.startsWith('pk_live_'),
+    `eas.json ${profile} profile pins a non-live Stripe publishable key; leave it unset so the EAS project environment supplies pk_live_...`,
+  );
+  assert(
+    easConfig.build?.[profile]?.env?.TIWANI_ALLOW_TEST_STRIPE_KEY === undefined,
+    `eas.json ${profile} profile must not set TIWANI_ALLOW_TEST_STRIPE_KEY (that opt-out is for internal builds only)`,
+  );
+}
+
+// The app.config.js guard itself: a production build must refuse a test or
+// missing Stripe key, and must still work for development and for an internal
+// build that opts out. Run it the way EAS does — require the config with the
+// profile's env vars set — rather than re-implementing the rule here.
+const { execFileSync } = require('child_process');
+const appConfigPath = path.join(root, 'apps/mobile/app.config.js');
+
+const loadAppConfig = (vars) => {
+  try {
+    execFileSync(
+      process.execPath,
+      ['-e', `require(${JSON.stringify(appConfigPath)})`],
+      { env: { PATH: process.env.PATH || '', ...vars }, stdio: ['ignore', 'ignore', 'pipe'] },
+    );
+    return { ok: true, stderr: '' };
+  } catch (error) {
+    return { ok: false, stderr: String(error.stderr || '') };
+  }
+};
+
+const expectBuildRefused = (label, vars, pattern) => {
+  const result = loadAppConfig(vars);
+  assert(!result.ok, `app.config.js should refuse a production build ${label}`);
+  assert(
+    pattern.test(result.stderr),
+    `app.config.js refused a production build ${label}, but not for the expected reason: ${result.stderr.trim()}`,
+  );
+};
+
+const expectBuildAllowed = (label, vars) => {
+  const result = loadAppConfig(vars);
+  assert(result.ok, `app.config.js should allow a build ${label}: ${result.stderr.trim()}`);
+};
+
+expectBuildRefused(
+  'with no Stripe publishable key',
+  { EXPO_PUBLIC_APP_ENV: 'production' },
+  /is not set/,
+);
+expectBuildRefused(
+  'with a test Stripe publishable key',
+  { EXPO_PUBLIC_APP_ENV: 'production', EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY: 'pk_test_x' },
+  /not a live key/,
+);
+expectBuildAllowed('with a live Stripe publishable key', {
+  EXPO_PUBLIC_APP_ENV: 'production',
+  EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY: 'pk_live_x',
+});
+expectBuildAllowed('for an internal test-mode build that opts out', {
+  EXPO_PUBLIC_APP_ENV: 'production',
+  TIWANI_ALLOW_TEST_STRIPE_KEY: 'true',
+  EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY: 'pk_test_x',
+});
+expectBuildAllowed('for development', { EXPO_PUBLIC_APP_ENV: 'development' });
 NODE
 
 echo "Static production-gate checks passed."

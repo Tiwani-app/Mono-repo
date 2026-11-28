@@ -19,9 +19,19 @@ export const useStripePaymentSheet = () => {
       // Only offer Apple Pay when a merchant id is configured — otherwise
       // Stripe throws and blocks card/Google Pay too.
       ...(env.stripeMerchantIdentifier
-        ? { applePay: { merchantCountryCode: "NG" } }
+        ? {
+            applePay: {
+              merchantCountryCode: env.stripeMerchantCountryCode,
+            },
+          }
         : {}),
-      googlePay: { merchantCountryCode: "NG", testEnv: __DEV__ },
+      googlePay: {
+        merchantCountryCode: env.stripeMerchantCountryCode,
+        // Keyed off the Stripe key, not __DEV__: a release build on a test key
+        // (the `preview` EAS profile) still needs Google Pay's test
+        // environment, and a live key must never run against it.
+        testEnv: !env.stripeLiveMode,
+      },
     });
     if (initError) {
       throw new Error(initError.message);
