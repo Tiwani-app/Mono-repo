@@ -119,7 +119,7 @@ const PaymentStatusScreen = ({ navigation, route }: any) => {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <ScreenHeader title="Payment Status" />
+      <ScreenHeader title="Payment Status" showBack onBack={handleDone} />
       <View style={styles.content}>
         {isInFlight ? (
           <ActivityIndicator size="large" color={colors.gold.default} />
@@ -147,12 +147,17 @@ const PaymentStatusScreen = ({ navigation, route }: any) => {
           <Text style={styles.amount}>{formatCurrency(intent.amount)}</Text>
         )}
         {isInFlight && (
-          <OutlineButton
-            label={checking ? "Checking…" : "Check again"}
-            onPress={runCheck}
-            disabled={checking}
-            fullWidth
-          />
+          <>
+            <OutlineButton
+              label={checking ? "Checking…" : "Check again"}
+              onPress={runCheck}
+              disabled={checking}
+              fullWidth
+            />
+            {/* A bank debit stays in flight for days. Without this the member
+                has no way off this screen but to force-quit the app. */}
+            <GoldButton label="Back to Ledger" onPress={handleDone} fullWidth />
+          </>
         )}
         {isTerminal && (
           <GoldButton label="Back to Ledger" onPress={handleDone} fullWidth />
