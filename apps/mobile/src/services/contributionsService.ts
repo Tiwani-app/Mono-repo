@@ -12,6 +12,7 @@ import {
   recordContributionPayoutCallable,
   requestContributionWithdrawalCallable,
   reviewContributionWithdrawalCallable,
+  reverseContributionCallable,
 } from "./cloudFunctionsService";
 import {
   contributionEntryFromRecord,
@@ -154,4 +155,23 @@ export const recordContributionPayout = async (data: {
     ...data,
     requestId: id,
   });
+};
+
+// Reverses a member's contribution and refunds it. Stripe contributions are
+// refunded automatically by the backend; Paystack has no refund API wired up,
+// so the admin refunds in the Paystack dashboard and passes
+// `refundedExternally` to confirm it before the pool total is unwound.
+export const reverseContribution = async ({
+  entryId,
+  note = "",
+  refundedExternally = false,
+}: {
+  entryId: string;
+  note?: string;
+  refundedExternally?: boolean;
+}): Promise<void> => {
+  if (!entryId.trim()) {
+    throw new Error("Contribution is required.");
+  }
+  await reverseContributionCallable(entryId.trim(), note.trim(), refundedExternally);
 };

@@ -19,6 +19,7 @@ export {
   recordBulkContributions,
   recordContribution,
   recordContributionPayout,
+  reverseContribution,
   requestContributionWithdrawal,
   reviewContributionWithdrawal,
 } from "./contributions";

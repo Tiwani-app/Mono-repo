@@ -20,7 +20,10 @@ import SyncStatusBanner from "../../components/common/SyncStatusBanner";
 import ContributionPoolCard from "../../components/finance/ContributionPoolCard";
 import { useContributions } from "../../hooks/useContributions";
 import { useMembers } from "../../hooks/useMembers";
-import { closeContributionPool } from "../../services/contributionsService";
+import {
+  closeContributionPool,
+  reverseContribution,
+} from "../../services/contributionsService";
 import { ContributionPool } from "../../types/contributions";
 import {spacing, typography, useThemeColors, useThemedStyles, AppColors} from '../../theme';
 import {
@@ -69,6 +72,69 @@ const ContributionsAdminPanel = ({ navigation }: Props) => {
     setBreakdownMetric(null);
   };
   const [modal, setModal] = useState<FeedbackModalProps | null>(null);
+  const [reversingEntryId, setReversingEntryId] = useState<string | null>(null);
+
+  // Long-press a contribution to reverse it. Stripe refunds automatically;
+  // Paystack has no refund API wired up, so the admin confirms they have
+  // already refunded it in the Paystack dashboard before the pool is unwound.
+  const confirmReverseContribution = (entry: {
+    id: string;
+    amount: number;
+    kind: string;
+    provider?: "stripe" | "paystack";
+    reversedAt: Date | null;
+  }) => {
+    if (entry.kind !== "contribution" || reversingEntryId) {
+      return;
+    }
+    if (entry.reversedAt) {
+      setModal({
+        visible: true,
+        type: "info",
+        title: "Already reversed",
+        message: "This contribution has already been reversed.",
+        onPrimary: closeModal,
+      });
+      return;
+    }
+    const isPaystack = entry.provider === "paystack";
+    setModal({
+      visible: true,
+      type: "warning",
+      title: "Reverse contribution",
+      message: isPaystack
+        ? `Reverse this ${formatCurrency(entry.amount)} contribution? Refund it in the Paystack dashboard first — confirming here only removes it from the pool.`
+        : entry.provider === "stripe"
+          ? `Reverse this ${formatCurrency(entry.amount)} contribution? This refunds the member's Stripe payment and removes it from the pool total.`
+          : `Reverse this ${formatCurrency(entry.amount)} contribution and remove it from the pool total?`,
+      primaryLabel: isPaystack ? "Already refunded — reverse" : "Reverse",
+      onPrimary: async () => {
+        closeModal();
+        try {
+          setReversingEntryId(entry.id);
+          await reverseContribution({
+            entryId: entry.id,
+            refundedExternally: isPaystack,
+          });
+        } catch (reverseError) {
+          setModal({
+            visible: true,
+            type: "error",
+            title: "Contribution not reversed",
+            message:
+              reverseError instanceof Error
+                ? reverseError.message
+                : "Please try again.",
+            onPrimary: closeModal,
+          });
+        } finally {
+          setReversingEntryId(null);
+        }
+      },
+      secondaryLabel: "Cancel",
+      onSecondary: closeModal,
+    });
+  };
   const closeModal = () => setModal(null);
 
   const pendingRequests = useMemo(
@@ -198,6 +264,8 @@ const ContributionsAdminPanel = ({ navigation }: Props) => {
             label: entry.label,
             date: entry.paidAt ?? entry.createdAt,
             kind: entry.type,
+            provider: entry.provider,
+            reversedAt: entry.reversedAt ?? null,
             amount:
               breakdownMetric === "available" && entry.type === "payout"
                 ? -entry.amount
@@ -410,7 +478,16 @@ const ContributionsAdminPanel = ({ navigation }: Props) => {
               {breakdownUid ? (
                 entryBreakdown.length > 0 ? (
                   entryBreakdown.map((entry) => (
-                    <View key={entry.id} style={styles.breakdownRow}>
+                    <TouchableOpacity
+                      key={entry.id}
+                      style={styles.breakdownRow}
+                      activeOpacity={entry.kind === "contribution" ? 0.8 : 1}
+                      onLongPress={() => confirmReverseContribution(entry)}
+                      delayLongPress={400}
+                      disabled={
+                        entry.kind !== "contribution" || Boolean(entry.reversedAt)
+                      }
+                    >
                       <View style={styles.breakdownRowMain}>
                         <Text
                           style={styles.breakdownRowName}
@@ -421,6 +498,7 @@ const ContributionsAdminPanel = ({ navigation }: Props) => {
                             : entry.kind === "contribution"
                               ? "Contribution"
                               : "Withdrawal"}
+                          {entry.reversedAt ? " · reversed" : ""}
                         </Text>
                         {entry.date && (
                           <Text
@@ -432,9 +510,11 @@ const ContributionsAdminPanel = ({ navigation }: Props) => {
                         )}
                       </View>
                       <Text style={styles.breakdownRowValue}>
-                        {formatCurrency(entry.amount)}
+                        {reversingEntryId === entry.id
+                          ? "Reversing…"
+                          : formatCurrency(entry.amount)}
                       </Text>
-                    </View>
+                    </TouchableOpacity>
                   ))
                 ) : (
                   <Text style={styles.breakdownEmpty}>

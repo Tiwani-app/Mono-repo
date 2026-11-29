@@ -273,6 +273,24 @@ export const reversePaymentCallable = (paymentId: string, note: string) =>
     { ok: boolean; paymentId: string }
   >("reversePayment", { note, paymentId });
 
+export const reverseContributionCallable = (
+  entryId: string,
+  note: string,
+  refundedExternally: boolean,
+) =>
+  callCloudFunction<
+    { entryId: string; note: string; refundedExternally: boolean },
+    {
+      ok: boolean;
+      entryId: string;
+      poolId: string;
+      amount: number;
+      contributorRemoved: boolean;
+      refunded: boolean;
+      refundedExternally: boolean;
+    }
+  >("reverseContribution", { entryId, note, refundedExternally });
+
 export const deleteFinanceChargeCallable = (chargeEntryId: string) =>
   callCloudFunction<
     { chargeEntryId: string },
