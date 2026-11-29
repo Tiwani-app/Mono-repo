@@ -1,13 +1,16 @@
-import React from "react";
+import React, {useEffect, useMemo, useRef, useState} from "react";
 import {
+  Animated,
   Modal,
   StyleSheet,
   Text,
-  TouchableOpacity,
   TouchableWithoutFeedback,
   View,
 } from "react-native";
+import PressableScale from './PressableScale';
 import {spacing, typography, useThemedStyles, AppColors} from '../../theme';
+import {motion, springParams} from '../../theme/motion';
+import {useReducedMotion} from '../../theme/useReducedMotion';
 
 type FeedbackModalType = "success" | "error" | "warning" | "info";
 
@@ -46,17 +49,73 @@ const FeedbackModal = ({
   onSecondary,
 }: FeedbackModalProps) => {
   const styles = useThemedStyles(createStyles);
+  const reduceMotion = useReducedMotion();
 
   const resolvedPrimaryLabel =
     primaryLabel ?? (type === "success" ? "Done" : "OK");
   const dismissOnOverlay = type === "error" || type === "info";
 
+  // The Modal has to outlive `visible` so the card can animate out before it
+  // is torn down. `rendered` is what the Modal actually follows.
+  const [rendered, setRendered] = useState(visible);
+  const progress = useRef(new Animated.Value(visible ? 1 : 0)).current;
+  const visibleRef = useRef(visible);
+  visibleRef.current = visible;
+
+  useEffect(() => {
+    if (visible) {
+      setRendered(true);
+    }
+
+    const animation = reduceMotion
+      ? Animated.timing(progress, {
+          toValue: visible ? 1 : 0,
+          duration: motion.reducedFadeMs,
+          useNativeDriver: true,
+        })
+      : Animated.spring(progress, {
+          toValue: visible ? 1 : 0,
+          ...springParams(motion.springs.standard),
+        });
+
+    animation.start(({finished}) => {
+      // Guard against a re-show that interrupted this exit: the spring
+      // redirects from wherever it visibly is, and the Modal must stay up.
+      if (finished && !visibleRef.current) {
+        setRendered(false);
+      }
+    });
+
+    return () => animation.stop();
+  }, [progress, reduceMotion, visible]);
+
+  const cardStyle = useMemo(() => {
+    // A surface should read as arriving, not as a rectangle fading up, so
+    // scale and opacity move together. Under reduced motion only the fade
+    // remains.
+    if (reduceMotion) {
+      return {opacity: progress};
+    }
+    return {
+      opacity: progress,
+      transform: [
+        {
+          scale: progress.interpolate({
+            inputRange: [0, 1],
+            outputRange: [0.94, 1],
+          }),
+        },
+      ],
+    };
+  }, [progress, reduceMotion]);
+
   return (
     <Modal
-      visible={visible}
+      visible={rendered}
       transparent
-      animationType="fade"
+      animationType="none"
       statusBarTranslucent
+      onRequestClose={dismissOnOverlay ? onPrimary : undefined}
     >
       {/* accessible={false}: a TouchableWithoutFeedback is one accessible element
           by default, which hid the title, message and buttons from VoiceOver
@@ -65,9 +124,9 @@ const FeedbackModal = ({
         accessible={false}
         onPress={dismissOnOverlay ? onPrimary : undefined}
       >
-        <View style={styles.overlay}>
+        <Animated.View style={[styles.overlay, {opacity: progress}]}>
           <TouchableWithoutFeedback accessible={false}>
-            <View style={styles.card}>
+            <Animated.View style={[styles.card, cardStyle]}>
               <View style={[styles.iconCircle, styles[`iconCircle_${type}`]]}>
                 <Text style={[styles.iconText, styles[`iconText_${type}`]]}>
                   {iconFor(type)}
@@ -77,15 +136,15 @@ const FeedbackModal = ({
               <Text style={styles.message}>{message}</Text>
               <View style={styles.actions}>
                 {secondaryLabel && onSecondary && (
-                  <TouchableOpacity
+                  <PressableScale
                     style={[styles.btn, styles.btnSecondary]}
                     onPress={onSecondary}
-                    activeOpacity={0.8}
+                    accessibilityRole="button"
                   >
                     <Text style={styles.btnSecondaryLabel}>{secondaryLabel}</Text>
-                  </TouchableOpacity>
+                  </PressableScale>
                 )}
-                <TouchableOpacity
+                <PressableScale
                   style={[
                     styles.btn,
                     styles[`btnPrimary_${type}`],
@@ -94,16 +153,16 @@ const FeedbackModal = ({
                       : styles.btnFull,
                   ]}
                   onPress={onPrimary}
-                  activeOpacity={0.8}
+                  accessibilityRole="button"
                 >
                   <Text style={styles.btnPrimaryLabel}>
                     {resolvedPrimaryLabel}
                   </Text>
-                </TouchableOpacity>
+                </PressableScale>
               </View>
-            </View>
+            </Animated.View>
           </TouchableWithoutFeedback>
-        </View>
+        </Animated.View>
       </TouchableWithoutFeedback>
     </Modal>
   );

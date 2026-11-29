@@ -40,7 +40,11 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     borderColor: colors.border.subtle,
   },
   label: {fontSize: typography.size.xs, color: colors.text.secondary, letterSpacing: 0.5},
-  amount: {fontSize: typography.size.xxxl, fontWeight: typography.weight.black},
+  amount: {
+    fontSize: typography.size.xxxl,
+    fontWeight: typography.weight.black,
+    letterSpacing: typography.tracking.xxxl,
+  },
 });
 
 export default BalanceBanner;

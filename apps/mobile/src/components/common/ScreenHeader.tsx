@@ -47,6 +47,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     flex: 1,
     fontSize: typography.size.lg,
     fontWeight: typography.weight.bold,
+    letterSpacing: typography.tracking.lg,
     color: colors.text.primary,
   },
   right: {minWidth: 24, alignItems: 'flex-end'},

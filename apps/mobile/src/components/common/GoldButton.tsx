@@ -1,5 +1,6 @@
 import React from 'react';
-import {ActivityIndicator, StyleSheet, Text, TouchableOpacity} from 'react-native';
+import {ActivityIndicator, StyleSheet, Text} from 'react-native';
+import PressableScale from './PressableScale';
 import {spacing, typography, useThemeColors, useThemedStyles, AppColors} from '../../theme';
 
 interface Props {
@@ -15,22 +16,23 @@ const GoldButton = ({label, onPress, disabled, loading, fullWidth, size = 'md'}:
   const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
   return (
-    <TouchableOpacity
+    <PressableScale
     onPress={onPress}
     disabled={disabled || loading}
+    accessibilityRole="button"
+    accessibilityState={{disabled: Boolean(disabled || loading), busy: Boolean(loading)}}
     style={[
       styles.base,
       size === 'sm' && styles.sm,
       fullWidth && styles.fullWidth,
       (disabled || loading) && styles.disabled,
-    ]}
-    activeOpacity={0.8}>
+    ]}>
     {loading ? (
       <ActivityIndicator size="small" color={colors.text.onGold} />
     ) : (
       <Text style={[styles.label, size === 'sm' && styles.labelSm]}>{label}</Text>
     )}
-  </TouchableOpacity>
+  </PressableScale>
   );
 };
 

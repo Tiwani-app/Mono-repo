@@ -1,5 +1,6 @@
 import React from 'react';
-import {StyleSheet, Text, TouchableOpacity, View} from 'react-native';
+import {StyleSheet, Text, View} from 'react-native';
+import PressableScale from './PressableScale';
 import {spacing, typography, useThemedStyles, AppColors} from '../../theme';
 
 interface Props<T extends string> {
@@ -19,16 +20,17 @@ const ChipRow = <T extends string>({
       {options.map((option) => {
         const selected = selectedValue === option.value;
         return (
-          <TouchableOpacity
+          <PressableScale
             key={option.value}
             style={[styles.chip, selected && styles.selectedChip]}
             onPress={() => onChange(option.value)}
-            activeOpacity={0.8}>
+            accessibilityRole="button"
+            accessibilityState={{selected}}>
             <Text
               style={[styles.chipText, selected && styles.selectedChipText]}>
               {option.label}
             </Text>
-          </TouchableOpacity>
+          </PressableScale>
         );
       })}
     </View>

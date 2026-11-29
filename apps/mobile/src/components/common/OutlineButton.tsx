@@ -1,5 +1,6 @@
 import React from 'react';
-import {StyleSheet, Text, TouchableOpacity} from 'react-native';
+import {StyleSheet, Text} from 'react-native';
+import PressableScale from './PressableScale';
 import {spacing, typography, useThemeColors, useThemedStyles, AppColors} from '../../theme';
 
 interface Props {
@@ -23,21 +24,22 @@ const OutlineButton = ({
   const styles = useThemedStyles(createStyles);
   const resolvedColor = color ?? colors.gold.default;
   return (
-    <TouchableOpacity
+    <PressableScale
     onPress={onPress}
     disabled={disabled}
+    accessibilityRole="button"
+    accessibilityState={{disabled: Boolean(disabled)}}
     style={[
       styles.base,
       size === 'sm' && styles.sm,
       {borderColor: resolvedColor},
       fullWidth && styles.fullWidth,
       disabled && styles.disabled,
-    ]}
-    activeOpacity={0.8}>
+    ]}>
     <Text style={[styles.label, size === 'sm' && styles.labelSm, {color: resolvedColor}]}>
       {label}
     </Text>
-  </TouchableOpacity>
+  </PressableScale>
   );
 };
 

@@ -2,6 +2,9 @@ export {colors} from './colors';
 export type {AppColors} from './colors';
 export {spacing} from './spacing';
 export {typography} from './typography';
+export {appleSpring, motion, springParams, springs} from './motion';
+export type {SpringConfig} from './motion';
+export {useReducedMotion} from './useReducedMotion';
 export {
   ThemeBootstrap,
   useSetThemeId,

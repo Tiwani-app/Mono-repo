@@ -1,8 +1,9 @@
 import React from 'react';
-import {StyleSheet, Text, TouchableOpacity, View} from 'react-native';
+import {StyleSheet, Text, View} from 'react-native';
 import {Image} from 'expo-image';
+import PressableScale from '../common/PressableScale';
 import ProgressBar from '../common/ProgressBar';
-import {spacing, typography, useThemedStyles, AppColors} from '../../theme';
+import {motion, spacing, typography, useThemedStyles, AppColors} from '../../theme';
 import {PollOption as PollOptionType} from '../../types/voting';
 
 interface Props {
@@ -20,11 +21,13 @@ const PollOption = ({option, totalVotes, selected, showResult, onSelect, disable
   const percent = totalVotes > 0 ? option.voteCount / totalVotes : 0;
 
   return (
-    <TouchableOpacity
+    <PressableScale
       style={[styles.card, selected && styles.selected]}
       onPress={onSelect}
       disabled={disabled}
-      activeOpacity={0.8}>
+      scaleTo={motion.pressScaleCard}
+      accessibilityRole="button"
+      accessibilityState={{selected, disabled: Boolean(disabled)}}>
       {option.imageURL && (
         <Image
           source={{uri: option.imageURL}}
@@ -40,7 +43,7 @@ const PollOption = ({option, totalVotes, selected, showResult, onSelect, disable
         {showResult && <Text style={styles.percent}>{Math.round(percent * 100)}%</Text>}
       </View>
       {showResult && <ProgressBar value={percent} />}
-    </TouchableOpacity>
+    </PressableScale>
   );
 };
 

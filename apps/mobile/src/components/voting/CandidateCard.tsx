@@ -1,7 +1,8 @@
 import React from 'react';
-import {StyleSheet, Text, TouchableOpacity, View} from 'react-native';
+import {StyleSheet, Text, View} from 'react-native';
 import Avatar from '../common/Avatar';
-import {spacing, typography, useThemedStyles, AppColors} from '../../theme';
+import PressableScale from '../common/PressableScale';
+import {motion, spacing, typography, useThemedStyles, AppColors} from '../../theme';
 import {Candidate} from '../../types/voting';
 import {getInitials} from '../../utils/getInitials';
 
@@ -14,14 +15,19 @@ interface Props {
 const CandidateCard = ({candidate, selected, onPress}: Props) => {
   const styles = useThemedStyles(createStyles);
   return (
-    <TouchableOpacity style={[styles.card, selected && styles.selected]} onPress={onPress} activeOpacity={0.8}>
+    <PressableScale
+    style={[styles.card, selected && styles.selected]}
+    onPress={onPress}
+    scaleTo={motion.pressScaleCard}
+    accessibilityRole="button"
+    accessibilityState={{selected}}>
     <Avatar initials={getInitials(candidate.name)} photoURL={candidate.photoURL} size={44} />
     <View style={styles.content}>
       <Text style={styles.name}>{candidate.name}</Text>
       <Text style={styles.line}>{candidate.manifestoLine}</Text>
     </View>
     <View style={[styles.radio, selected && styles.radioSelected]} />
-  </TouchableOpacity>
+  </PressableScale>
   );
 };
 
