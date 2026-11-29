@@ -166,7 +166,7 @@ const AdminListingCard = ({ listing, onEdit }: Props) => {
     </View>
     </>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   card: {

@@ -132,7 +132,7 @@ const ListingCard = ({ listing }: Props) => {
     </View>
     </>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   card: {

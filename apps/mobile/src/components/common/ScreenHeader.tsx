@@ -31,7 +31,7 @@ const ScreenHeader = ({title, showBack, onBack, rightElement}: Props) => {
     <View style={styles.right}>{rightElement ?? null}</View>
   </View>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   container: {

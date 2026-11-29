@@ -536,7 +536,7 @@ const FinanceAdminScreen = ({ navigation }: any) => {
               ))}
             </View>
             <View style={styles.recentHeader}>
-              <Text style={[styles.sectionLabel, { marginTop: 0 }]}>
+              <Text style={[styles.sectionLabel, styles.recentHeaderLabel]}>
                 RECENT TRANSACTIONS
               </Text>
               <TouchableOpacity
@@ -671,7 +671,7 @@ const FinanceAdminScreen = ({ navigation }: any) => {
       />
     </SafeAreaView>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg.secondary },
@@ -729,6 +729,10 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+  },
+  // recentHeader already carries the top margin; the label must not add its own.
+  recentHeaderLabel: {
+    marginTop: 0,
   },
   viewAllLink: {
     fontSize: typography.size.sm,

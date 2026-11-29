@@ -24,7 +24,7 @@ const DocumentCategoryCard = ({ count, icon, label, onPress, subtitle }: Props) 
     <Text style={styles.count}>{count} documents</Text>
   </TouchableOpacity>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   card: {

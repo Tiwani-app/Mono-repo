@@ -71,7 +71,6 @@ const PickerColumn = ({
   selectedValue: number;
   title: string;
 }) => {
-  const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
 
   const listRef = useRef<FlatList>(null);
@@ -112,7 +111,7 @@ const PickerColumn = ({
       />
     </View>
   );
-}
+};
 
 const CalendarDateField = ({
   allowEmpty,
@@ -238,7 +237,7 @@ const CalendarDateField = ({
       </Modal>
     </View>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   field: { gap: spacing.xs },

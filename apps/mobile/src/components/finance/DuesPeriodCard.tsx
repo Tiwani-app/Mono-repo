@@ -58,7 +58,7 @@ const DuesPeriodCard = ({onDelete, onPress, period}: Props) => {
       <ProgressBar value={period.totalMembers > 0 ? period.paidCount / period.totalMembers : 0} color={statusColor} />
     </TouchableOpacity>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   card: {

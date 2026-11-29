@@ -636,7 +636,7 @@ const RecordPaymentScreen = ({ navigation, route }: any) => {
         </KeyboardAwareScroll>
     </SafeAreaView>
   );
-}
+};
 
 const ChipRow = <T extends string>({
   onChange,
@@ -647,7 +647,6 @@ const ChipRow = <T extends string>({
   selectedValue: T;
   onChange: (value: T) => void;
 }) => {
-  const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.chipRow}>
@@ -668,7 +667,7 @@ const ChipRow = <T extends string>({
     })}
   </View>
   );
-}
+};
 
 const ChargeDropdown = ({
   error,
@@ -689,7 +688,6 @@ const ChargeDropdown = ({
   onChange: (charge: LedgerEntry) => void;
   setOpen: (open: boolean) => void;
 }) => {
-  const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
 
   if (!selectedUid) {
@@ -784,7 +782,7 @@ const ChargeDropdown = ({
       )}
     </View>
   );
-}
+};
 
 const chargeMeta = (charge: LedgerEntry) => {
   const dueText = charge.dueDate

@@ -101,7 +101,6 @@ const monthsBetween = (start: Date, end: Date) => {
 };
 
 const ChargeLedgerScreen = ({ navigation }: any) => {
-  const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
 
   const { user } = useAuthStore();
@@ -418,10 +417,9 @@ const ChargeLedgerScreen = ({ navigation }: any) => {
       />
     </SafeAreaView>
   );
-}
+};
 
 const SummaryTile = ({ label, value }: { label: string; value: number }) => {
-  const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.summaryTile}>
@@ -429,7 +427,7 @@ const SummaryTile = ({ label, value }: { label: string; value: number }) => {
     <Text style={styles.summaryLabel}>{label}</Text>
   </View>
   );
-}
+};
 
 const ChargeRow = ({
   item,
@@ -438,7 +436,6 @@ const ChargeRow = ({
   item: Extract<LedgerSectionRow, { kind: "charge" }>;
   navigation: any;
 }) => {
-  const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
 
   const { entry, member } = item;
@@ -475,7 +472,7 @@ const ChargeRow = ({
       </View>
     </TouchableOpacity>
   );
-}
+};
 
 const PaymentRow = ({
   item,
@@ -519,7 +516,7 @@ const PaymentRow = ({
       </View>
     </TouchableOpacity>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg.secondary },

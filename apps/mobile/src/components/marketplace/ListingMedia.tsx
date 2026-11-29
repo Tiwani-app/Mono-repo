@@ -38,7 +38,7 @@ const ListingMedia = ({listing, size = 76}: Props) => {
       )}
     </View>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   frame: {

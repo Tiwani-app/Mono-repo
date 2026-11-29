@@ -1,6 +1,6 @@
 import React from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
-import {spacing, typography, useThemeColors, useThemedStyles, AppColors} from '../../theme';
+import {spacing, typography, useThemedStyles, AppColors} from '../../theme';
 import { FinanceDomain } from "../../types/contributions";
 
 interface Props {
@@ -14,7 +14,6 @@ const tabs: { label: string; value: FinanceDomain }[] = [
 ];
 
 const FinanceDomainTabs = ({ value, onChange }: Props) => {
-  const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.row}>
@@ -35,7 +34,7 @@ const FinanceDomainTabs = ({ value, onChange }: Props) => {
     })}
   </View>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   row: {

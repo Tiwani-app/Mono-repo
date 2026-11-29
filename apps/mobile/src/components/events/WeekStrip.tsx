@@ -2,7 +2,7 @@ import React from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { format } from "date-fns/format";
 import { isSameDay } from "date-fns/isSameDay";
-import {spacing, typography, useThemeColors, useThemedStyles, AppColors} from '../../theme';
+import {spacing, typography, useThemedStyles, AppColors} from '../../theme';
 import { TiwaniEvent } from "../../types/event";
 import { getCenteredDateWindow } from "../../utils/eventGuards";
 
@@ -13,7 +13,6 @@ interface Props {
 }
 
 const WeekStrip = ({ events, selectedDay, onDayPress }: Props) => {
-  const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
 
   const today = new Date();
@@ -54,7 +53,7 @@ const WeekStrip = ({ events, selectedDay, onDayPress }: Props) => {
       })}
     </View>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   container: { flexDirection: "row", gap: spacing.sm },

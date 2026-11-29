@@ -35,7 +35,6 @@ interface FormValues {
 }
 
 const RequestJoinScreen = ({ navigation }: any) => {
-  const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
 
   const [submitting, setSubmitting] = useState(false);
@@ -146,7 +145,7 @@ const RequestJoinScreen = ({ navigation }: any) => {
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
-}
+};
 
 const CountryCodeField = ({
   control,
@@ -291,7 +290,7 @@ const CountryCodeField = ({
       {error && <Text style={styles.errorText}>{error}</Text>}
     </>
   );
-}
+};
 
 const Field = ({
   control,
@@ -331,7 +330,7 @@ const Field = ({
     {error && <Text style={styles.errorText}>{error}</Text>}
   </>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg.secondary },

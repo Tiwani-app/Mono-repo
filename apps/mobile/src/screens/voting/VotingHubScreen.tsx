@@ -31,7 +31,6 @@ import {
 } from "../../utils/votingExpiry";
 
 const VotingHubScreen = ({ navigation }: any) => {
-  const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
 
   const { user } = useAuthStore();
@@ -279,7 +278,7 @@ const VotingHubScreen = ({ navigation }: any) => {
       </ScrollView>
     </SafeAreaView>
   );
-}
+};
 
 const SectionHeader = ({ count, title }: { count: number; title: string }) => {
   const colors = useThemeColors();
@@ -290,7 +289,7 @@ const SectionHeader = ({ count, title }: { count: number; title: string }) => {
     <Badge label={String(count)} color={colors.gold.default} />
   </View>
   );
-}
+};
 
 const PollCard = ({
   admin,
@@ -366,7 +365,7 @@ const PollCard = ({
     )}
   </TouchableOpacity>
   );
-}
+};
 
 const ElectionCard = ({
   admin,
@@ -455,7 +454,7 @@ const ElectionCard = ({
     )}
   </TouchableOpacity>
   );
-}
+};
 
 const statusColor = (
   status: "draft" | "open" | "closed" | "expired",

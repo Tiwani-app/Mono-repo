@@ -4,7 +4,7 @@ import {useNavigation} from '@react-navigation/native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import GoldButton from '../common/GoldButton';
 import ScreenHeader from '../common/ScreenHeader';
-import {spacing, typography, useThemeColors, useThemedStyles, AppColors} from '../../theme';
+import {spacing, typography, useThemedStyles, AppColors} from '../../theme';
 import {safeGoBack} from '../../utils/navigation';
 
 interface Props {
@@ -12,7 +12,6 @@ interface Props {
 }
 
 const FinancialGate = ({showBack = false}: Props) => {
-  const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
 
   const navigation = useNavigation<any>();
@@ -40,7 +39,7 @@ const FinancialGate = ({showBack = false}: Props) => {
       </View>
     </SafeAreaView>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   safe: {flex: 1, backgroundColor: colors.bg.secondary},

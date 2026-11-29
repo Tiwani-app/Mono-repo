@@ -1,6 +1,6 @@
 import React from "react";
 import { ScrollView, StyleSheet, Text, TouchableOpacity } from "react-native";
-import {spacing, typography, useThemeColors, useThemedStyles, AppColors} from '../../theme';
+import {spacing, typography, useThemedStyles, AppColors} from '../../theme';
 
 interface Option {
   label: string;
@@ -14,7 +14,6 @@ interface Props {
 }
 
 const DocumentFilterBar = ({ onChange, options, selectedValue }: Props) => {
-  const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
   return (
     <ScrollView
@@ -39,7 +38,7 @@ const DocumentFilterBar = ({ onChange, options, selectedValue }: Props) => {
     })}
   </ScrollView>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   content: { gap: spacing.sm, paddingRight: spacing.lg },

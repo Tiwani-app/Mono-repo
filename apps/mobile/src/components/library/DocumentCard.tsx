@@ -71,7 +71,7 @@ const DocumentCard = ({ document, onPress, showStatus }: Props) => {
       </View>
     </TouchableOpacity>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   card: {

@@ -23,7 +23,7 @@ import {
   LibraryUploadFile,
   updateLibraryDocument,
 } from "../../services/libraryService";
-import {spacing, typography, useThemeColors, useThemedStyles, AppColors} from '../../theme';
+import {spacing, typography, useThemedStyles, AppColors} from '../../theme';
 import {
   LIBRARY_CATEGORY_LABELS,
   LIBRARY_TYPE_LABELS,
@@ -88,7 +88,6 @@ const parseDocumentDate = (value: string) => {
 };
 
 const DocumentFormScreen = ({ navigation, route }: any) => {
-  const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
 
   const documentId = route.params?.documentId as string | undefined;
@@ -413,7 +412,7 @@ const DocumentFormScreen = ({ navigation, route }: any) => {
         </KeyboardAwareScroll>
     </SafeAreaView>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg.secondary },

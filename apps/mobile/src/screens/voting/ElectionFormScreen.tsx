@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  Alert,
   FlatList,
   Modal,
   StyleSheet,
@@ -408,7 +407,7 @@ const ElectionFormScreen = ({ navigation, route }: any) => {
                 }
                 label="MANIFESTO LINE"
                 multiline
-                inputStyle={{minHeight: 82}}
+                inputStyle={styles.manifestoInput}
                 name={`candidates.${index}.manifestoLine`}
               />
               <Controller
@@ -458,7 +457,7 @@ const ElectionFormScreen = ({ navigation, route }: any) => {
         </KeyboardAwareScroll>
     </SafeAreaView>
   );
-}
+};
 
 const CandidateDropdown = ({
   members,
@@ -595,11 +594,12 @@ const CandidateDropdown = ({
       </Modal>
     </View>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg.secondary },
   photoField: { gap: spacing.sm },
+  manifestoInput: { minHeight: 82 },
   sectionLabel: {
     marginTop: spacing.sm,
     fontSize: typography.size.xs,

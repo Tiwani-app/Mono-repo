@@ -251,7 +251,7 @@ const DuesPeriodMembersScreen = ({ navigation, route }: any) => {
       />
     </SafeAreaView>
   );
-}
+};
 
 const SummaryPill = ({
   color,
@@ -262,7 +262,6 @@ const SummaryPill = ({
   label: string;
   value: number;
 }) => {
-  const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
   return (
     <View style={[styles.summaryPill, { borderColor: `${color}55` }]}>
@@ -270,7 +269,7 @@ const SummaryPill = ({
     <Text style={styles.summaryLabel}>{label}</Text>
   </View>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg.secondary },

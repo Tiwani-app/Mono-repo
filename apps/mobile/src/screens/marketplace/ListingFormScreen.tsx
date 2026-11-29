@@ -22,7 +22,7 @@ import {
   updateListing,
 } from "../../services/marketplaceService";
 import { useAuthStore } from "../../store/authStore";
-import {spacing, typography, useThemeColors, useThemedStyles, AppColors} from '../../theme';
+import {spacing, typography, useThemedStyles, AppColors} from '../../theme';
 import { ListingCondition, ListingStatus } from "../../types/marketplace";
 import { safeGoBack } from "../../utils/navigation";
 import { isAdmin } from "../../utils/roleGuard";
@@ -50,7 +50,6 @@ const statusOptions: { label: string; value: ListingStatus }[] = [
 ];
 
 const ListingFormScreen = ({ navigation, route }: any) => {
-  const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
 
   const listingId = route.params?.listingId as string | undefined;
@@ -310,7 +309,7 @@ const ListingFormScreen = ({ navigation, route }: any) => {
         </KeyboardAwareScroll>
     </SafeAreaView>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg.secondary },

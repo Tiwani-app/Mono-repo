@@ -1,7 +1,7 @@
 import React from 'react';
 import {StyleSheet, Text, View} from 'react-native';
 import {Image} from 'expo-image';
-import {typography, useThemeColors, useThemedStyles, AppColors} from '../../theme';
+import {typography, useThemedStyles, AppColors} from '../../theme';
 import {FinancialStatus} from '../../types/user';
 import StatusDot from './StatusDot';
 
@@ -13,7 +13,6 @@ interface Props {
 }
 
 const Avatar = ({initials, photoURL, size = 38, statusDot}: Props) => {
-  const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
 
   const fontSize = Math.round(size * 0.37);
@@ -35,7 +34,7 @@ const Avatar = ({initials, photoURL, size = 38, statusDot}: Props) => {
       {statusDot && <StatusDot status={statusDot} style={styles.dot} />}
     </View>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   image: {borderWidth: 1.5, borderColor: colors.border.subtle},

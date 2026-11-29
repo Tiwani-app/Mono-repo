@@ -10,7 +10,7 @@ const LoadingSpinner = () => {
     <ActivityIndicator size="large" color={colors.gold.default} />
   </View>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   container: {

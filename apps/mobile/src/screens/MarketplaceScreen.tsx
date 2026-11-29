@@ -139,7 +139,7 @@ const MarketplaceScreen = ({ navigation }: any) => {
       )}
     </SafeAreaView>
   );
-}
+};
 
 const Tab = ({
   active,
@@ -150,7 +150,6 @@ const Tab = ({
   label: string;
   onPress: () => void;
 }) => {
-  const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
   return (
     <TouchableOpacity
@@ -162,7 +161,7 @@ const Tab = ({
     </Text>
   </TouchableOpacity>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg.secondary },

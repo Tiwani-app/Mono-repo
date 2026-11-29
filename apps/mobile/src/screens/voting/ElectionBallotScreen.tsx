@@ -15,7 +15,7 @@ import {
   getElectionVoterState,
 } from "../../services/votingService";
 import { useAuthStore } from "../../store/authStore";
-import {spacing, typography, useThemeColors, useThemedStyles, AppColors} from '../../theme';
+import {spacing, typography, useThemedStyles, AppColors} from '../../theme';
 import { User } from "../../types/user";
 import { Candidate, Election, ElectionVoterState } from "../../types/voting";
 import { formatVotingExpiryLabel } from "../../utils/dateStatus";
@@ -47,7 +47,6 @@ const secretInstructionFor = (user: User | null) => {
 };
 
 const ElectionBallotScreen = ({ navigation, route }: any) => {
-  const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
 
   const electionId = route.params?.electionId as string | undefined;
@@ -257,7 +256,7 @@ const ElectionBallotScreen = ({ navigation, route }: any) => {
       </ScrollView>
     </SafeAreaView>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg.secondary },

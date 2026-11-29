@@ -155,7 +155,7 @@ const AnnouncementFormScreen = ({ navigation }: any) => {
         </KeyboardAwareScroll>
     </SafeAreaView>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg.secondary },

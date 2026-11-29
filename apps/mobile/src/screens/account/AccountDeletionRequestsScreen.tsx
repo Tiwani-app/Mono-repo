@@ -234,7 +234,7 @@ const AccountDeletionRequestsScreen = ({ navigation }: any) => {
       />
     </SafeAreaView>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg.secondary },

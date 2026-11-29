@@ -101,7 +101,7 @@ const MemberCard = ({
       <Icon name="chevron-right" size={18} color={colors.text.tertiary} />
     </TouchableOpacity>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   card: {

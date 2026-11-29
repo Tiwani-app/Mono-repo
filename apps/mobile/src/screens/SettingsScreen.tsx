@@ -677,7 +677,7 @@ const SettingsScreen = ({ navigation }: any) => {
         </KeyboardAwareScroll>
     </SafeAreaView>
   );
-}
+};
 
 const ProfileField = ({
   control,
@@ -721,10 +721,9 @@ const ProfileField = ({
     {error && <Text style={styles.errorText}>{error}</Text>}
   </View>
   );
-}
+};
 
 const Row = ({ label, value }: { label: string; value: string }) => {
-  const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.row}>
@@ -732,7 +731,7 @@ const Row = ({ label, value }: { label: string; value: string }) => {
     <Text style={styles.rowValue}>{value}</Text>
   </View>
   );
-}
+};
 
 const LinkRow = ({
   label,
@@ -743,7 +742,6 @@ const LinkRow = ({
   onPress: () => void;
   value: string;
 }) => {
-  const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
   return (
     <TouchableOpacity style={styles.row} onPress={onPress} activeOpacity={0.82}>
@@ -751,7 +749,7 @@ const LinkRow = ({
     <Text style={[styles.rowValue, styles.linkValue]}>{value}</Text>
   </TouchableOpacity>
   );
-}
+};
 
 const ToggleRow = ({
   label,
@@ -778,7 +776,7 @@ const ToggleRow = ({
     />
   </View>
   );
-}
+};
 
 const AppearancePicker = ({
   onSelect,

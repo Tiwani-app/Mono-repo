@@ -36,7 +36,7 @@ const ContributionBalanceBanner = ({
     </View>
   </View>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   banner: {

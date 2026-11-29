@@ -32,7 +32,7 @@ const GoldButton = ({label, onPress, disabled, loading, fullWidth, size = 'md'}:
     )}
   </TouchableOpacity>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   base: {

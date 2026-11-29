@@ -67,7 +67,7 @@ const EventCard = ({ event, onPress }: Props) => {
       )}
     </TouchableOpacity>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   card: {

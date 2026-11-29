@@ -14,14 +14,13 @@ import {
   getPollVoterState,
 } from "../../services/votingService";
 import { useAuthStore } from "../../store/authStore";
-import {spacing, typography, useThemeColors, useThemedStyles, AppColors} from '../../theme';
+import {spacing, typography, useThemedStyles, AppColors} from '../../theme';
 import { Poll, PollVoterState } from "../../types/voting";
 import { formatVotingExpiryLabel } from "../../utils/dateStatus";
 import { safeGoBack } from "../../utils/navigation";
 import { canAcceptVotingInput, isVotingItemExpired } from "../../utils/votingExpiry";
 
 const PollVoteScreen = ({ navigation, route }: any) => {
-  const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
 
   const pollId = route.params?.pollId as string | undefined;
@@ -170,7 +169,7 @@ const PollVoteScreen = ({ navigation, route }: any) => {
       </ScrollView>
     </SafeAreaView>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg.secondary },

@@ -1,7 +1,7 @@
 import React from 'react';
 import {StyleSheet, Text, View} from 'react-native';
 import Badge from '../common/Badge';
-import {spacing, typography, useThemeColors, useThemedStyles, AppColors} from '../../theme';
+import {spacing, typography, useThemedStyles, AppColors} from '../../theme';
 import {formatCurrency} from '../../utils/formatCurrency';
 import {
   getFinanceStanding,
@@ -16,7 +16,6 @@ interface Props {
 }
 
 const BalanceBanner = ({outstanding, financialStatus}: Props) => {
-  const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
 
   const standing = getFinanceStanding(financialStatus, outstanding);
@@ -29,7 +28,7 @@ const BalanceBanner = ({outstanding, financialStatus}: Props) => {
       <Badge label={getFinanceStandingBannerLabel(standing)} color={color} />
     </View>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   banner: {

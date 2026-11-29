@@ -17,6 +17,11 @@ export const useThemeColors = (): AppColors => {
       status: {...colors.status},
       border: {...colors.border},
     }),
+    // themeId is a deliberate cache key, not a value the factory reads: it is
+    // what forces a new object identity when the theme changes. Dropping it,
+    // as the rule suggests, would freeze the reference and stop every
+    // dependent restyling.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [themeId],
   );
 };

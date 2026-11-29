@@ -39,9 +39,10 @@ const OutlineButton = ({
     </Text>
   </TouchableOpacity>
   );
-}
+};
 
-const createStyles = (colors: AppColors) => StyleSheet.create({
+// Signature is fixed by useThemedStyles; these styles are colour-free.
+const createStyles = (_colors: AppColors) => StyleSheet.create({
   base: {
     minHeight: 48,
     paddingHorizontal: spacing.xl,

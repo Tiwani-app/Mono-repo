@@ -2,11 +2,10 @@ import React from 'react';
 import {StyleSheet, Text, View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import GoldButton from '../../components/common/GoldButton';
-import {spacing, typography, useThemeColors, useThemedStyles, AppColors} from '../../theme';
+import {spacing, typography, useThemedStyles, AppColors} from '../../theme';
 import {env} from '../../config/env';
 
 const SplashScreen = ({navigation}: any) => {
-  const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
   return (
     <SafeAreaView style={styles.safe}>
@@ -25,7 +24,7 @@ const SplashScreen = ({navigation}: any) => {
     </View>
   </SafeAreaView>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   safe: {flex: 1, backgroundColor: colors.bg.primary},

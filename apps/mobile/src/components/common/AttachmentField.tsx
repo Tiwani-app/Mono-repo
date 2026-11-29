@@ -101,7 +101,7 @@ const AttachmentField = ({
       {error && <Text style={styles.errorText}>{error}</Text>}
     </View>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   field: { gap: spacing.xs },

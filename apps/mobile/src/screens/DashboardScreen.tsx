@@ -67,7 +67,7 @@ const StatTile = ({ accentColor, label, onPress, subLabel, value }: any) => {
     </View>
   </TouchableOpacity>
   );
-}
+};
 
 const QuickAction = ({ icon, label, onPress }: any) => {
   const colors = useThemeColors();
@@ -82,7 +82,7 @@ const QuickAction = ({ icon, label, onPress }: any) => {
     <Text style={styles.quickLabel}>{label}</Text>
   </TouchableOpacity>
   );
-}
+};
 
 const formatPendingDeletionCount = (count: number) =>
   `${count} pending deletion ${count === 1 ? "request" : "requests"}`;
@@ -116,7 +116,7 @@ const RequestReviewAction = ({
     <Icon name="chevron-right" size={18} color={colors.text.tertiary} />
   </TouchableOpacity>
   );
-}
+};
 
 const DashboardScreen = ({ navigation }: any) => {
   const colors = useThemeColors();
@@ -389,7 +389,7 @@ const DashboardScreen = ({ navigation }: any) => {
       </ScrollView>
     </SafeAreaView>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg.secondary },

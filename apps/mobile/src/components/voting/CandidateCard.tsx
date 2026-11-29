@@ -1,7 +1,7 @@
 import React from 'react';
 import {StyleSheet, Text, TouchableOpacity, View} from 'react-native';
 import Avatar from '../common/Avatar';
-import {spacing, typography, useThemeColors, useThemedStyles, AppColors} from '../../theme';
+import {spacing, typography, useThemedStyles, AppColors} from '../../theme';
 import {Candidate} from '../../types/voting';
 import {getInitials} from '../../utils/getInitials';
 
@@ -12,7 +12,6 @@ interface Props {
 }
 
 const CandidateCard = ({candidate, selected, onPress}: Props) => {
-  const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
   return (
     <TouchableOpacity style={[styles.card, selected && styles.selected]} onPress={onPress} activeOpacity={0.8}>
@@ -24,7 +23,7 @@ const CandidateCard = ({candidate, selected, onPress}: Props) => {
     <View style={[styles.radio, selected && styles.radioSelected]} />
   </TouchableOpacity>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   card: {

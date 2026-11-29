@@ -7,7 +7,7 @@ import {
   TouchableWithoutFeedback,
   View,
 } from "react-native";
-import {spacing, typography, useThemeColors, useThemedStyles, AppColors} from '../../theme';
+import {spacing, typography, useThemedStyles, AppColors} from '../../theme';
 
 type FeedbackModalType = "success" | "error" | "warning" | "info";
 
@@ -23,9 +23,15 @@ export interface FeedbackModalProps {
 }
 
 const iconFor = (type: FeedbackModalType) => {
-  if (type === "success") return "✓";
-  if (type === "warning") return "!";
-  if (type === "info") return "i";
+  if (type === "success") {
+    return "✓";
+  }
+  if (type === "warning") {
+    return "!";
+  }
+  if (type === "info") {
+    return "i";
+  }
   return "✕";
 };
 
@@ -39,7 +45,6 @@ const FeedbackModal = ({
   secondaryLabel,
   onSecondary,
 }: FeedbackModalProps) => {
-  const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
 
   const resolvedPrimaryLabel =
@@ -102,7 +107,7 @@ const FeedbackModal = ({
       </TouchableWithoutFeedback>
     </Modal>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   overlay: {

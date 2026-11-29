@@ -69,7 +69,7 @@ const ContributionPoolCard = ({ onClose, onPress, pool }: Props) => {
       <ProgressBar value={progress} color={statusColor} />
     </TouchableOpacity>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   card: {

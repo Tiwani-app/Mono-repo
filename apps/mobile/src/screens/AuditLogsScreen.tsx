@@ -157,10 +157,9 @@ const AuditCard = ({
     <Text style={styles.details}>{formatDetails(item.details, peopleByUid)}</Text>
   </View>
   );
-}
+};
 
 const AuditLogsScreen = ({ navigation }: any) => {
-  const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
 
   const { user } = useAuthStore();
@@ -232,7 +231,7 @@ const AuditLogsScreen = ({ navigation }: any) => {
       />
     </SafeAreaView>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg.secondary },

@@ -26,7 +26,7 @@ const ProgressBar = ({value, color, height = 4}: Props) => {
     />
   </View>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   track: {

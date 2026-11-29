@@ -16,7 +16,7 @@ import GoldButton from "../../components/common/GoldButton";
 import ScreenHeader from "../../components/common/ScreenHeader";
 import { createDuesPeriod } from "../../services/financeService";
 import { useAuthStore } from "../../store/authStore";
-import {spacing, typography, useThemeColors, useThemedStyles, AppColors} from '../../theme';
+import {spacing, typography, useThemedStyles, AppColors} from '../../theme';
 import { safeGoBack } from "../../utils/navigation";
 import { isAdmin } from "../../utils/roleGuard";
 
@@ -35,7 +35,6 @@ const parseDate = (value: string) => {
 };
 
 const DuesPeriodFormScreen = ({ navigation }: any) => {
-  const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
 
   const { user } = useAuthStore();
@@ -165,7 +164,7 @@ const DuesPeriodFormScreen = ({ navigation }: any) => {
         </KeyboardAwareScroll>
     </SafeAreaView>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg.secondary },

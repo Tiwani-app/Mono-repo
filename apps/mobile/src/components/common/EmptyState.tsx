@@ -1,6 +1,6 @@
 import React from 'react';
 import {StyleSheet, Text, View} from 'react-native';
-import {spacing, typography, useThemeColors, useThemedStyles, AppColors} from '../../theme';
+import {spacing, typography, useThemedStyles, AppColors} from '../../theme';
 import GoldButton from './GoldButton';
 
 interface Props {
@@ -12,7 +12,6 @@ interface Props {
 }
 
 const EmptyState = ({icon, title, message, actionLabel, onAction}: Props) => {
-  const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.container}>
@@ -22,7 +21,7 @@ const EmptyState = ({icon, title, message, actionLabel, onAction}: Props) => {
     {actionLabel && onAction && <GoldButton label={actionLabel} onPress={onAction} />}
   </View>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   container: {

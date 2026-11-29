@@ -114,7 +114,6 @@ const timeValueFromParts = (
 };
 
 const EventFormScreen = ({ navigation, route }: any) => {
-  const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
 
   const eventId = route.params?.eventId as string | undefined;
@@ -396,7 +395,7 @@ const EventFormScreen = ({ navigation, route }: any) => {
         </KeyboardAwareScroll>
     </SafeAreaView>
   );
-}
+};
 
 const ReminderToggleRow = ({
   helper,
@@ -425,7 +424,7 @@ const ReminderToggleRow = ({
     />
   </View>
   );
-}
+};
 
 const TimeDropdown = ({
   error,
@@ -436,7 +435,6 @@ const TimeDropdown = ({
   onChange: (value: string) => void;
   error?: string;
 }) => {
-  const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
 
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -539,7 +537,7 @@ const TimeDropdown = ({
       {error && <Text style={styles.errorText}>{error}</Text>}
     </View>
   );
-}
+};
 
 const TimeOptionColumn = <T extends string>({
   label,
@@ -552,7 +550,6 @@ const TimeOptionColumn = <T extends string>({
   value: T;
   onChange: (value: T) => void;
 }) => {
-  const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.timeOptionColumn}>
@@ -585,7 +582,7 @@ const TimeOptionColumn = <T extends string>({
     </ScrollView>
   </View>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg.secondary },

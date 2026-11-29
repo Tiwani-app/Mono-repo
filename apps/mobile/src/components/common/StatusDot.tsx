@@ -20,7 +20,7 @@ const StatusDot = ({status, style}: Props) => {
     ]}
   />
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   dot: {
