@@ -5,6 +5,7 @@
   },
   "build": {
     "development": {
+      "environment": "development",
       "developmentClient": true,
       "distribution": "internal",
       "env": {
@@ -14,6 +15,7 @@
       }
     },
     "staging": {
+      "environment": "preview",
       "distribution": "internal",
       "env": {
         "EXPO_PUBLIC_APP_ENV": "staging",
@@ -34,6 +36,7 @@
     },
     "productionCandidate": {
       "extends": "production",
+      "environment": "production",
       "distribution": "store",
       "env": {
         "EXPO_PUBLIC_APP_ENV": "production",
@@ -52,6 +55,7 @@
       }
     },
     "production": {
+      "environment": "production",
       "autoIncrement": true,
       "distribution": "store",
       "env": {
@@ -71,6 +75,7 @@
       }
     },
     "preview": {
+      "environment": "preview",
       "distribution": "internal",
       "env": {
         "EXPO_PUBLIC_APP_ENV": "production",

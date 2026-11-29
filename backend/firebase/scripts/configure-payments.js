@@ -17,14 +17,28 @@
 const VALID_PROVIDERS = ["stripe", "paystack"];
 const DEFAULT_ORG_ID = "tiwani-org-v1";
 
+// Accepts both "--flag=value" and "--flag value"; a flag with no value (or
+// followed by another flag) is a boolean, e.g. --dry-run.
 const parseArgs = (argv) => {
   const args = {};
-  for (const token of argv) {
+  for (let index = 0; index < argv.length; index += 1) {
+    const token = argv[index];
     const match = /^--([^=]+)(?:=(.*))?$/.exec(token);
     if (!match) {
       throw new Error(`Unrecognised argument: ${token}`);
     }
-    args[match[1]] = match[2] === undefined ? "true" : match[2];
+    const [, key, inlineValue] = match;
+    if (inlineValue !== undefined) {
+      args[key] = inlineValue;
+      continue;
+    }
+    const next = argv[index + 1];
+    if (next !== undefined && !next.startsWith("--")) {
+      args[key] = next;
+      index += 1;
+    } else {
+      args[key] = "true";
+    }
   }
   return args;
 };

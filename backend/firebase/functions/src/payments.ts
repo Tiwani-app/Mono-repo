@@ -4,6 +4,7 @@ import { HttpsError, onCall, onRequest } from "firebase-functions/v2/https";
 import { defineSecret } from "firebase-functions/params";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import type Stripe = require("stripe");
+import { writeSystemAuditLogForOrg } from "./audit";
 import { requireActiveUser } from "./authz";
 import { applyContributionEntry } from "./contributionsLedgerService";
 import { toMinorUnits } from "./currency";
@@ -354,6 +355,48 @@ export const initiatePayment = onCall(
   },
 );
 
+/**
+ * ACH and other delayed-notification methods settle days after the member
+ * leaves the sheet, so an intent cannot be judged by elapsed time alone.
+ *
+ * `status` is NOT used to record that: the contribution path already uses
+ * `status: "processing"` as a compare-and-set mutex while it applies, and
+ * overloading it would let a webhook replay re-enter mid-apply. Settlement
+ * state lives in its own field instead.
+ */
+const SETTLEMENT_IN_FLIGHT = "in_flight";
+
+/**
+ * Statuses a gateway confirmation may still be applied from.
+ *
+ * `expired` is included deliberately. The hourly sweep retires abandoned
+ * checkouts, but a slow webhook (or one registered after the fact) can deliver
+ * a genuine success afterwards. Dropping it silently is how a member ends up
+ * charged with their balance untouched — the exact failure this collection
+ * already shows. Applying late and flagging it is the safer side to err on:
+ * the money really did move.
+ */
+const APPLICABLE_INTENT_STATUSES = new Set(["pending", "expired"]);
+
+export const isApplicable = (status: unknown): boolean =>
+  typeof status === "string" && APPLICABLE_INTENT_STATUSES.has(status);
+
+/**
+ * True when a bank debit is still clearing, so the sweep must leave this
+ * intent alone. Exported for unit testing — getting this wrong retires live
+ * ACH payments as abandoned.
+ */
+export const isSettlementInFlight = (data: unknown): boolean =>
+  typeof data === "object" &&
+  data !== null &&
+  (data as { settlementState?: unknown }).settlementState === SETTLEMENT_IN_FLIGHT;
+
+/** A confirmation that lands after the sweep gave up needs a trail. */
+const lateApplicationFields = (status: unknown) =>
+  status === "expired"
+    ? { appliedLate: true, appliedLateAt: FieldValue.serverTimestamp() }
+    : {};
+
 interface ConfirmedGatewayPayment {
   intentRef: FirebaseFirestore.DocumentReference;
   provider: PaymentProvider;
@@ -378,8 +421,15 @@ export const applyConfirmedGatewayChargePayment = async (
 
   const intentSnapshot = await intentRef.get();
   const intent = intentSnapshot.data();
-  if (!intent || intent.status !== "pending") {
+  if (!intent || !isApplicable(intent.status)) {
     return { applied: false, paymentId: null }; // idempotent replay
+  }
+  if (intent.status === "expired") {
+    console.warn(
+      `applyConfirmedGatewayChargePayment: confirming an already-expired intent ` +
+        `${intentRef.id} (${provider} ${providerReference}). The payment is real; ` +
+        "the webhook arrived after the 24h sweep.",
+    );
   }
   if (intent.targetType !== "charge") {
     await intentRef.update({
@@ -446,6 +496,7 @@ export const applyConfirmedGatewayChargePayment = async (
       status: "succeeded",
       confirmedAt: FieldValue.serverTimestamp(),
       appliedEntryId: applied.paymentId,
+      ...lateApplicationFields(intent.status),
       ...(amountToApply < intent.amount
         ? {
             failureReason:
@@ -477,8 +528,14 @@ export const applyConfirmedGatewayContributionPayment = async (
   const intent = await db.runTransaction(async (transaction) => {
     const snapshot = await transaction.get(intentRef);
     const data = snapshot.data();
-    if (!data || data.status !== "pending") {
+    if (!data || !isApplicable(data.status)) {
       return null; // idempotent replay
+    }
+    if (data.status === "expired") {
+      console.warn(
+        `applyConfirmedGatewayContributionPayment: confirming an already-expired ` +
+          `intent ${intentRef.id} (${provider} ${providerReference}).`,
+      );
     }
     if (data.targetType !== "contribution") {
       transaction.update(intentRef, {
@@ -533,6 +590,7 @@ export const applyConfirmedGatewayContributionPayment = async (
       status: "succeeded",
       confirmedAt: FieldValue.serverTimestamp(),
       appliedEntryId: applied.entryId,
+      ...lateApplicationFields(intent.status),
     });
     return { applied: true, entryId: applied.entryId };
   } catch (error) {
@@ -622,6 +680,24 @@ const paystackVerifyTransaction = async (
 
 // Exported for unit testing — the signature check is the whole trust boundary
 // for the Paystack webhook (payment-feature.md §2.3).
+/**
+ * A dispute's `payment_intent` arrives either as a bare id or as an expanded
+ * object, depending on the event and the account's API version. Exported for
+ * unit testing: resolving it wrong means the dispute attaches to no intent and
+ * the warning is all anybody ever sees.
+ */
+export const disputePaymentIntentId = (dispute: unknown): string | null => {
+  const value = (dispute as { payment_intent?: unknown } | null)?.payment_intent;
+  if (typeof value === "string" && value.length > 0) {
+    return value;
+  }
+  if (value && typeof value === "object") {
+    const id = (value as { id?: unknown }).id;
+    return typeof id === "string" && id.length > 0 ? id : null;
+  }
+  return null;
+};
+
 export const verifyPaystackSignature = (
   rawBody: Buffer,
   signature: unknown,
@@ -692,19 +768,100 @@ export const stripeWebhook = onRequest(
       } else {
         console.warn("stripeWebhook: no payment_intents doc for", stripeIntent.id);
       }
-    } else if (event.type === "payment_intent.payment_failed") {
+    } else if (event.type === "payment_intent.processing") {
+      // ACH (us_bank_account) and other delayed-notification methods land here
+      // the moment the member confirms, then succeed or fail days later. Mark
+      // the intent so the 24h sweep leaves it alone — without this the debit
+      // is still in flight when the intent is retired as abandoned.
       const stripeIntent = event.data.object;
       const intentRef = await findPaymentIntentRef(stripeIntent.id);
       if (intentRef) {
         const intentSnapshot = await intentRef.get();
         if (intentSnapshot.data()?.status === "pending") {
           await intentRef.update({
+            settlementState: SETTLEMENT_IN_FLIGHT,
+            settlementStartedAt: FieldValue.serverTimestamp(),
+          });
+        }
+      } else {
+        console.warn("stripeWebhook: no payment_intents doc for", stripeIntent.id);
+      }
+    } else if (event.type === "payment_intent.payment_failed") {
+      const stripeIntent = event.data.object;
+      const intentRef = await findPaymentIntentRef(stripeIntent.id);
+      if (intentRef) {
+        const intentSnapshot = await intentRef.get();
+        // Also covers an ACH debit returned days after it was initiated: the
+        // intent is still "pending" with settlement in flight, never succeeded.
+        if (intentSnapshot.data()?.status === "pending") {
+          await intentRef.update({
             status: "failed",
             failureReason: stripeIntent.last_payment_error?.message ?? "Payment failed.",
             confirmedAt: FieldValue.serverTimestamp(),
+            settlementState: FieldValue.delete(),
           });
         }
       }
+    } else if (
+      event.type === "charge.dispute.created" ||
+      event.type === "charge.dispute.closed"
+    ) {
+      // A dispute (and, for ACH, an unauthorised return raised weeks later)
+      // pulls money back out after the ledger already recorded the payment.
+      //
+      // Deliberately NOT auto-reversed. A dispute can still be won, and
+      // `reversePayment` would try `refunds.create`, which Stripe rejects on a
+      // disputed charge — so an automatic reversal would both pre-judge the
+      // outcome and fail. Record it, flag it, and leave the decision to an
+      // admin, who settles it in the Stripe Dashboard and then adjusts the
+      // ledger by hand.
+      const dispute = event.data.object;
+      const paymentIntentId = disputePaymentIntentId(dispute);
+      const intentRef = paymentIntentId
+        ? await findPaymentIntentRef(paymentIntentId)
+        : null;
+      const closedLost = event.type === "charge.dispute.closed" && dispute.status === "lost";
+
+      if (intentRef) {
+        const intent = (await intentRef.get()).data();
+        await intentRef.update({
+          disputeId: dispute.id,
+          disputeStatus: dispute.status ?? null,
+          disputeReason: dispute.reason ?? null,
+          disputeAmountMinorUnits: dispute.amount ?? null,
+          disputedAt: FieldValue.serverTimestamp(),
+        });
+        if (intent?.orgId) {
+          await writeSystemAuditLogForOrg(
+            intent.orgId,
+            event.type === "charge.dispute.created"
+              ? "payment.dispute_opened"
+              : "payment.dispute_closed",
+            `payment_intents/${intentRef.id}`,
+            {
+              disputeId: dispute.id,
+              disputeStatus: dispute.status ?? null,
+              disputeReason: dispute.reason ?? null,
+              provider: "stripe",
+              providerReference: paymentIntentId ?? null,
+              amount: intent.amount ?? null,
+              currency: intent.currency ?? null,
+              memberId: intent.memberId ?? null,
+              appliedEntryId: intent.appliedEntryId ?? null,
+              // The ledger still shows this as paid. Someone has to decide.
+              ledgerActionRequired: closedLost,
+            },
+          );
+        }
+      }
+      console.warn(
+        `stripeWebhook: ${event.type} for ${paymentIntentId ?? "unknown intent"} ` +
+          `(status ${dispute.status ?? "unknown"})` +
+          (closedLost
+            ? " — LOST. The money is gone but the ledger still shows this charge paid."
+            : "") +
+          (intentRef ? "" : " — no matching payment_intents doc."),
+      );
     }
 
     // Always 200 once the event is durably processed (or already a known
@@ -786,6 +943,14 @@ export const checkPaymentStatus = onCall(
       if (intent.provider === "stripe") {
         const stripe = getStripeClient();
         const stripeIntent = await stripe.paymentIntents.retrieve(providerReference);
+        if (stripeIntent.status === "processing") {
+          // Poll fallback for the processing webhook, so a member who checks
+          // in before the event arrives still protects the intent from sweep.
+          await intentRef.update({
+            settlementState: SETTLEMENT_IN_FLIGHT,
+            settlementStartedAt: FieldValue.serverTimestamp(),
+          });
+        }
         if (stripeIntent.status === "succeeded") {
           await applyConfirmedGatewayPayment(intent.targetType, {
             intentRef,
@@ -824,8 +989,26 @@ export const expirePendingPaymentIntents = onSchedule(
     if (staleSnapshot.empty) {
       return;
     }
+    // A bank debit already in flight is not an abandoned checkout. ACH settles
+    // in 3-5 business days, so expiring at 24h would retire a live payment and
+    // the later confirmation would have to be applied as a late one. Filtered
+    // in code rather than in the query: it needs no extra composite index, and
+    // this collection is small.
+    const abandoned = staleSnapshot.docs.filter(
+      (doc) => !isSettlementInFlight(doc.data()),
+    );
+    const inFlight = staleSnapshot.size - abandoned.length;
+    if (inFlight > 0) {
+      console.info(
+        `expirePendingPaymentIntents: leaving ${inFlight} intent(s) alone — ` +
+          "bank settlement still in flight.",
+      );
+    }
+    if (abandoned.length === 0) {
+      return;
+    }
     const batch = db.batch();
-    staleSnapshot.docs.forEach((doc) => {
+    abandoned.forEach((doc) => {
       batch.update(doc.ref, {
         status: "expired",
         confirmedAt: FieldValue.serverTimestamp(),

@@ -111,10 +111,15 @@ export const setPaystackSettings = async ({
 // the callback_url the backend hands Paystack (payments.ts PAYSTACK_CALLBACK_URL).
 export const PAYSTACK_RETURN_URL = "https://tiwani-backend.web.app/payments/return";
 
+// Set by the backend when a bank debit (ACH) is in flight. The intent stays
+// "pending" for days while this is set, so the UI needs it to explain why.
+export type PaymentSettlementState = "in_flight";
+
 export interface PaymentIntentRecord {
   intentId: string;
   provider: PaymentProvider;
   status: PaymentIntentStatus;
+  settlementState: PaymentSettlementState | null;
   targetType: "charge" | "contribution";
   targetId: string;
   amount: number;
@@ -140,6 +145,7 @@ const paymentIntentFromRecord = (
   intentId: id,
   provider: (data.provider as PaymentProvider) ?? "stripe",
   status: (data.status as PaymentIntentStatus) ?? "pending",
+  settlementState: data.settlementState === "in_flight" ? "in_flight" : null,
   targetType: (data.targetType as "charge" | "contribution") ?? "charge",
   targetId: typeof data.targetId === "string" ? data.targetId : "",
   amount: typeof data.amount === "number" ? data.amount : 0,

@@ -60,6 +60,26 @@ export const writeAuditLog = (
   );
 
 /**
+ * Append an entry for work a gateway webhook did on behalf of one organisation.
+ *
+ * `writeSystemAuditLog` pins `orgId: "system"`, which is right for
+ * platform-wide jobs but hides the entry from the org whose money it concerns.
+ * A card dispute belongs in that org's log, with no human actor.
+ */
+export const writeSystemAuditLogForOrg = (
+  orgId: string,
+  action: string,
+  targetPath: string,
+  details: Record<string, unknown> = {},
+) =>
+  appendAuditEntry(
+    { actorUid: "system", actorRole: "system", orgId },
+    action,
+    targetPath,
+    details,
+  );
+
+/**
  * Append an audit entry for work done by a scheduled job rather than a person.
  *
  * Uses the same `actorUid`/`actorRole`/`orgId` = "system" shape the existing
