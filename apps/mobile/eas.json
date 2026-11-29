@@ -91,12 +91,14 @@
   "submit": {
     "production": {
       "ios": {
-        "ascAppId": "6785173850"
+        "ascAppId": "6785173850",
+        "appleTeamId": "Q48UK423C7"
       },
       "android": {
         "serviceAccountKeyPath": "./service-account-play.json",
         "track": "internal",
-        "releaseStatus": "completed"
+        "releaseStatus": "completed",
+        "changesNotSentForReview": false
       }
     }
   }

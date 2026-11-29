@@ -12,10 +12,18 @@
     "functions:build": "npm --prefix ../../backend/firebase/functions run build",
     "test:rules": "npm run test:rules:config && npm run test:rules:emulator",
     "test:rules:config": "jest src/__tests__/firebaseRulesConfig.test.ts --runInBand",
-    "test:rules:emulator": "cd ../../backend/firebase && JAVA_HOME=/opt/homebrew/opt/openjdk@21 PATH=\"/opt/homebrew/opt/openjdk@21/bin:$PATH\" firebase emulators:exec --only firestore \"TIWANI_FIREBASE_WORKSPACE=../../backend/firebase npm --prefix ../../apps/mobile run test:rules:emulator:jest\"",
+    "test:rules:emulator": "cd ../../backend/firebase && JAVA_HOME=/opt/homebrew/opt/openjdk@21 PATH=\"/opt/homebrew/opt/openjdk@21/bin:$PATH\" firebase emulators:exec --only firestore \"TIWANI_FIREBASE_WORKSPACE=../../backend/firebase npm --prefix ../../apps/mobile run test:rules:emulator:jest\"; status=$?; rm -f firebase-debug.log firestore-debug.log ui-debug.log; exit $status",
     "test:rules:emulator:jest": "jest --testMatch '**/src/__tests__/firestoreRulesEmulator.spec.ts' --runInBand",
     "typecheck": "tsc --noEmit",
-    "test": "jest"
+    "test": "jest",
+    "release:preflight": "node ../../tools/release/preflight-eas.js",
+    "release:status": "node ../../tools/release/release-status.js",
+    "build:production": "eas build --platform all --profile production --non-interactive",
+    "ship": "npm run release:preflight && eas build --platform all --profile production --auto-submit --non-interactive",
+    "ship:ios": "npm run release:preflight && eas build --platform ios --profile production --auto-submit --non-interactive",
+    "ship:android": "npm run release:preflight && eas build --platform android --profile production --auto-submit --non-interactive",
+    "submit:ios": "eas submit --platform ios --profile production --latest --non-interactive",
+    "submit:android": "eas submit --platform android --profile production --latest --non-interactive"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",

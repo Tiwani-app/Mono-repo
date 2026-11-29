@@ -52,14 +52,30 @@ require_dir "apps/mobile/src"
 
 require_no_debug_logs "backend/firebase"
 
-# Private env files and native Firebase config may exist in the working tree,
-# but every one of them must be ignored by Git so it can never be committed.
+# Private env files, signing keys and native Firebase config may exist in the
+# working tree, but every one of them must be ignored by Git so it can never be
+# committed. Signing material is here because an App Store Connect .p8 is
+# downloadable exactly once and grants API access to the whole Apple team.
+# Both finds feed one filter, or files the first one lists would be reported
+# as violations without ever being checked against .gitignore.
 unignored="$(
-  find "$ROOT/apps" "$ROOT/backend" -type f \
-    \( \( -name '.env*' ! -name '.env.example' \) \
-       -o -name 'GoogleService-Info.plist' \
-       -o -name 'google-services.json' \) \
-    -not -path '*/node_modules/*' -not -path '*/Pods/*' |
+  {
+    find "$ROOT" -maxdepth 1 -type f \
+      \( -name '*.p8' -o -name '*.cer' -o -name '*.mobileprovision' \
+         -o -name '*.keystore' -o -name '*.jks' \
+         -o -name 'service-account*.json' -o -name 'credentials.json' \
+         -o -name '*adminsdk*.json' \
+         -o \( -name '.env*' ! -name '.env.example' \) \)
+    find "$ROOT/apps" "$ROOT/backend" -type f \
+      \( \( -name '.env*' ! -name '.env.example' \) \
+         -o -name 'GoogleService-Info.plist' \
+         -o -name 'google-services.json' \
+         -o -name '*.p8' -o -name '*.cer' -o -name '*.mobileprovision' \
+         -o -name '*.keystore' -o -name '*.jks' \
+         -o -name 'service-account*.json' -o -name 'credentials.json' \
+         -o -name '*adminsdk*.json' \) \
+      -not -path '*/node_modules/*' -not -path '*/Pods/*'
+  } |
     while IFS= read -r f; do
       rel="${f#"$ROOT"/}"
       git -C "$ROOT" check-ignore -q "$rel" || printf '%s\n' "$rel"
@@ -139,12 +155,41 @@ assert(
   mobilePackage.scripts?.['test:rules:emulator']?.includes('../../backend/firebase'),
   'mobile rules emulator script must run from backend/firebase',
 );
+// The emulator drops *-debug.log into backend/firebase, which require_no_debug_logs
+// above then rejects. Without this cleanup `npm run verify` fails on a file its
+// own previous step created, and no release can ever get past the gate.
+assert(
+  mobilePackage.scripts?.['test:rules:emulator']?.includes('rm -f firebase-debug.log'),
+  'the rules emulator script must delete the debug logs it generates, or verify fails on its own output',
+);
 
 const productionCandidate = easConfig.build?.productionCandidate;
 const production = easConfig.build?.production;
 assert(productionCandidate?.env?.EXPO_PUBLIC_APP_ENV === 'production', 'productionCandidate must use production app env');
 assert(production?.env?.EXPO_PUBLIC_APP_ENV === 'production', 'production must use production app env');
 assert(easConfig.submit?.production?.ios?.ascAppId === '6785173850', 'EAS submit ascAppId must be Tiwani app id');
+
+// `--auto-submit` uploads straight to both stores once a build finishes, so a
+// half-configured submit profile is only discovered after the build minutes
+// have been spent. The Play key file itself is gitignored and machine-local,
+// so its presence is checked by tools/release/preflight-eas.js instead.
+const androidSubmit = easConfig.submit?.production?.android;
+assert(
+  androidSubmit?.serviceAccountKeyPath,
+  'EAS submit android profile needs serviceAccountKeyPath for --auto-submit',
+);
+assert(
+  ['internal', 'alpha', 'beta', 'production'].includes(androidSubmit?.track),
+  `EAS submit android track must be a real Play track, got ${JSON.stringify(androidSubmit?.track)}`,
+);
+assert(
+  rootPackage.scripts?.release?.includes('verify'),
+  'the root release script must run verify before shipping to the stores',
+);
+assert(
+  fs.existsSync(path.join(root, 'tools/release/preflight-eas.js')),
+  'tools/release/preflight-eas.js is missing; npm run ship would fail at its first step',
+);
 
 // A store build must never pin a test-mode Stripe key: the payment sheet would
 // succeed and the ledger would be credited while no money moved. The live key
@@ -166,17 +211,24 @@ for (const profile of ['production', 'productionCandidate']) {
 // missing Stripe key, and must still work for development and for an internal
 // build that opts out. Run it the way EAS does — require the config with the
 // profile's env vars set — rather than re-implementing the rule here.
+//
+// EAS_BUILD=true puts the config on the build worker, where the guard is
+// authoritative and throws. TIWANI_NO_DOTENV=true stops the developer's real
+// .env leaking into these cases and quietly satisfying them.
 const { execFileSync } = require('child_process');
 const appConfigPath = path.join(root, 'apps/mobile/app.config.js');
 
 const loadAppConfig = (vars) => {
   try {
-    execFileSync(
+    const stdout = execFileSync(
       process.execPath,
       ['-e', `require(${JSON.stringify(appConfigPath)})`],
-      { env: { PATH: process.env.PATH || '', ...vars }, stdio: ['ignore', 'ignore', 'pipe'] },
+      {
+        env: { PATH: process.env.PATH || '', TIWANI_NO_DOTENV: 'true', ...vars },
+        stdio: ['ignore', 'ignore', 'pipe'],
+      },
     );
-    return { ok: true, stderr: '' };
+    return { ok: true, stderr: String(stdout || '') };
   } catch (error) {
     return { ok: false, stderr: String(error.stderr || '') };
   }
@@ -198,24 +250,56 @@ const expectBuildAllowed = (label, vars) => {
 
 expectBuildRefused(
   'with no Stripe publishable key',
-  { EXPO_PUBLIC_APP_ENV: 'production' },
+  { EXPO_PUBLIC_APP_ENV: 'production', EAS_BUILD: 'true' },
   /is not set/,
 );
 expectBuildRefused(
   'with a test Stripe publishable key',
-  { EXPO_PUBLIC_APP_ENV: 'production', EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY: 'pk_test_x' },
+  {
+    EXPO_PUBLIC_APP_ENV: 'production',
+    EAS_BUILD: 'true',
+    EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY: 'pk_test_x',
+  },
   /not a live key/,
 );
 expectBuildAllowed('with a live Stripe publishable key', {
   EXPO_PUBLIC_APP_ENV: 'production',
+  EAS_BUILD: 'true',
   EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY: 'pk_live_x',
 });
 expectBuildAllowed('for an internal test-mode build that opts out', {
   EXPO_PUBLIC_APP_ENV: 'production',
+  EAS_BUILD: 'true',
   TIWANI_ALLOW_TEST_STRIPE_KEY: 'true',
   EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY: 'pk_test_x',
 });
 expectBuildAllowed('for development', { EXPO_PUBLIC_APP_ENV: 'development' });
+
+// Off the worker the same problem must be reported, not thrown, or every
+// local `eas` command breaks on a key the CLI was never given.
+const offWorker = loadAppConfig({ EXPO_PUBLIC_APP_ENV: 'production' });
+assert(
+  offWorker.ok,
+  `app.config.js must not throw outside an EAS build worker: ${offWorker.stderr.trim()}`,
+);
+
+// The .env fallback must fill in only what is unset, or a real environment
+// variable could be silently overridden by a stale local file.
+const dotEnvPath = path.join(root, 'apps/mobile/.env');
+if (fs.existsSync(dotEnvPath)) {
+  const withDotEnv = execFileSync(
+    process.execPath,
+    ['-p', `require(${JSON.stringify(appConfigPath)}) && process.env.EXPO_PUBLIC_APP_ENV`],
+    {
+      env: { PATH: process.env.PATH || '', EXPO_PUBLIC_APP_ENV: 'sentinel-wins' },
+      encoding: 'utf8',
+    },
+  ).trim();
+  assert(
+    withDotEnv === 'sentinel-wins',
+    `the .env fallback overrode a real environment variable (got ${withDotEnv})`,
+  );
+}
 
 // Apple Pay is invisible when it breaks: the sheet simply shows card entry and
 // no wallet, with no error anywhere. The chain is app.config.js -> the Stripe

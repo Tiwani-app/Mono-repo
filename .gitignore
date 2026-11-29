@@ -51,6 +51,8 @@ backend/firebase/functions/.env.tiwani-backend.save
 credentials.json
 *adminsdk*.json
 service-account*.json
+# Account identifiers for the read-only store checks (tools/release/release-status.js)
+.release-status.json
 *.jks
 *.keystore
 *.p8

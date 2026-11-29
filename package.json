@@ -15,6 +15,11 @@
     "rules:test": "npm --prefix apps/mobile run test:rules",
     "verify:layout": "sh tools/checks/verify-layout.sh",
     "verify:production": "sh tools/checks/verify-production-gate.sh",
-    "verify": "npm run verify:layout && npm run mobile:typecheck && npm run mobile:lint && npm run mobile:test && npm run functions:build && npm run functions:test && npm run rules:test && npm run verify:production"
+    "verify": "npm run verify:layout && npm run mobile:typecheck && npm run mobile:lint && npm run mobile:test && npm run functions:build && npm run functions:test && npm run rules:test && npm run verify:production",
+    "mobile:ship": "npm --prefix apps/mobile run ship",
+    "mobile:submit:ios": "npm --prefix apps/mobile run submit:ios",
+    "mobile:submit:android": "npm --prefix apps/mobile run submit:android",
+    "release:status": "node tools/release/release-status.js",
+    "release": "npm run verify && npm run mobile:ship && npm run release:status"
   }
 }

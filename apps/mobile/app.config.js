@@ -1,3 +1,54 @@
+const fs = require("fs");
+const path = require("path");
+
+/**
+ * EAS CLI evaluates this file in a child process with `EXPO_NO_DOTENV=1`, and
+ * does not inject the project's EAS environment variables into that process.
+ * Without a fallback, every local EAS command — build, submit, credentials,
+ * build:version:get — trips the live-key guard below over a key the CLI was
+ * never handed.
+ *
+ * Only *unset* variables are filled in, so a real environment variable always
+ * wins. `.env` is gitignored and never uploaded, so an EAS build worker has no
+ * file to read and this cannot mask a missing key where it would matter.
+ */
+const loadDotEnvFallback = () => {
+  if (process.env.TIWANI_NO_DOTENV === "true") {
+    return;
+  }
+  let contents;
+  try {
+    contents = fs.readFileSync(path.join(__dirname, ".env"), "utf8");
+  } catch {
+    return;
+  }
+  for (const line of contents.split("\n")) {
+    const trimmed = line.trim().replace(/^export\s+/, "");
+    if (!trimmed || trimmed.startsWith("#")) {
+      continue;
+    }
+    const separator = trimmed.indexOf("=");
+    if (separator < 1) {
+      continue;
+    }
+    const key = trimmed.slice(0, separator).trim();
+    if (process.env[key] !== undefined) {
+      continue;
+    }
+    let value = trimmed.slice(separator + 1).trim();
+    if (
+      value.length >= 2 &&
+      ((value.startsWith('"') && value.endsWith('"')) ||
+        (value.startsWith("'") && value.endsWith("'")))
+    ) {
+      value = value.slice(1, -1);
+    }
+    process.env[key] = value;
+  }
+};
+
+loadDotEnvFallback();
+
 const appEnvironment = process.env.EXPO_PUBLIC_APP_ENV || "development";
 const isProduction = appEnvironment === "production";
 const crashlyticsExplicitlyEnabled =
@@ -31,20 +82,31 @@ const stripePublishableKey =
 // still credits the ledger, so nothing visibly fails — the money just never
 // arrives. Fail the build instead. The internal `preview` profile ships
 // appEnvironment "production" on purpose with a test key and opts out.
+//
+// The verdict is only authoritative on the EAS build worker, where the EAS
+// environment variables are injected and the resolved key is the one that will
+// actually ship. Off the worker this file is read for metadata by the EAS CLI
+// and by tooling, so the same problem is reported as a warning — throwing
+// there blocks commands that never produce a binary.
+const onEasBuildWorker = process.env.EAS_BUILD === "true";
 if (isProduction && process.env.TIWANI_ALLOW_TEST_STRIPE_KEY !== "true") {
+  let problem = null;
   if (!stripePublishableKey) {
-    throw new Error(
+    problem =
       "EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY is not set. A production build needs " +
-        "the live key (pk_live_...) from the EAS project environment. Set " +
-        "TIWANI_ALLOW_TEST_STRIPE_KEY=true only for internal test-mode builds.",
-    );
-  }
-  if (!stripePublishableKey.startsWith("pk_live_")) {
-    throw new Error(
+      "the live key (pk_live_...) from the EAS project environment. Set " +
+      "TIWANI_ALLOW_TEST_STRIPE_KEY=true only for internal test-mode builds.";
+  } else if (!stripePublishableKey.startsWith("pk_live_")) {
+    problem =
       `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY is "${stripePublishableKey.slice(0, 8)}…", ` +
-        "not a live key. A production build must use pk_live_... Set " +
-        "TIWANI_ALLOW_TEST_STRIPE_KEY=true only for internal test-mode builds.",
-    );
+      "not a live key. A production build must use pk_live_... Set " +
+      "TIWANI_ALLOW_TEST_STRIPE_KEY=true only for internal test-mode builds.";
+  }
+  if (problem && onEasBuildWorker) {
+    throw new Error(problem);
+  }
+  if (problem) {
+    console.warn(`[tiwani] production config warning: ${problem}`);
   }
 }
 
