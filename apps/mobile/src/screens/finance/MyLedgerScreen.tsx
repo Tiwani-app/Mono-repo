@@ -31,6 +31,11 @@ import {
 } from "../../utils/financeStanding";
 import { FinanceContact, LedgerEntry } from "../../types/finance";
 import { formatCurrency } from "../../utils/formatCurrency";
+import {
+  RefundChannel,
+  refundArrivalSentence,
+  refundTimingSentence,
+} from "../../utils/refundArrival";
 import { canViewLedgerForMember } from "../../utils/financeGuards";
 import { getInitials } from "../../utils/getInitials";
 import { orderLedgerByCharge } from "../../utils/ledgerHistory";
@@ -200,20 +205,28 @@ const MyLedgerScreen = ({ navigation, route }: any) => {
       if (reversingPaymentId) {
         return;
       }
-      const isGateway = Boolean(entry.provider);
+      // Same wording as the contribution flow (useContributionReversal), so an
+      // admin is told the same thing about the money whichever ledger they
+      // are standing in.
+      const channel: RefundChannel = entry.provider ?? "manual";
       setModal({
         visible: true,
         type: "warning",
         title: "Reverse Payment",
-        message: isGateway
-          ? `Reverse this ${formatCurrency(entry.amount)} payment? This will refund the member's ${entry.provider === "stripe" ? "Stripe" : "Paystack"} charge and reopen the balance as unpaid.`
-          : `Reverse this ${formatCurrency(entry.amount)} payment and reopen the balance as unpaid?`,
-        primaryLabel: "Reverse",
+        message: `Reverse this ${formatCurrency(entry.amount)} payment and reopen the balance as unpaid? ${refundTimingSentence(channel)}`,
+        primaryLabel: channel === "paystack" ? "Already refunded — reverse" : "Reverse",
         onPrimary: async () => {
           closeModal();
           try {
             setReversingPaymentId(entry.id);
             await reversePayment({ paymentId: entry.id, note: "" });
+            setModal({
+              visible: true,
+              type: "success",
+              title: "Payment reversed",
+              message: `${formatCurrency(entry.amount)} was reopened as unpaid. ${refundArrivalSentence(channel, new Date())}`,
+              onPrimary: closeModal,
+            });
           } catch (reverseError) {
             setModal({ visible: true, type: "error", title: "Payment not reversed", message: reverseError instanceof Error ? reverseError.message : "Please try again.", onPrimary: closeModal });
           } finally {
@@ -514,6 +527,7 @@ const MyLedgerScreen = ({ navigation, route }: any) => {
             entry={item}
             onDelete={canDeleteEntry(item) ? handleDeleteCharge : undefined}
             onReverse={canReverseEntry(item) ? handleReversePayment : undefined}
+            reversing={reversingPaymentId === item.id}
             onPay={
               !adminViewingMember &&
               item.type !== "payment" &&
@@ -538,7 +552,7 @@ const MyLedgerScreen = ({ navigation, route }: any) => {
       />
     </SafeAreaView>
   );
-}
+};
 
 const SummaryStat = ({
   label,
@@ -549,7 +563,6 @@ const SummaryStat = ({
   tone?: string;
   value: string;
 }) => {
-  const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.summaryStat}>
@@ -559,7 +572,7 @@ const SummaryStat = ({
     <Text style={styles.summaryLabel}>{label}</Text>
   </View>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg.secondary },

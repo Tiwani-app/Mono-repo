@@ -3,6 +3,7 @@ import { FlatList, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Badge from "../../components/common/Badge";
 import EmptyState from "../../components/common/EmptyState";
+import FeedbackModal from "../../components/common/FeedbackModal";
 import GoldButton from "../../components/common/GoldButton";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import OutlineButton from "../../components/common/OutlineButton";
@@ -11,6 +12,7 @@ import SyncStatusBanner from "../../components/common/SyncStatusBanner";
 import ContributionBalanceBanner from "../../components/finance/ContributionBalanceBanner";
 import ContributionLedgerRow from "../../components/finance/ContributionLedgerRow";
 import FinanceDomainTabs from "../../components/finance/FinanceDomainTabs";
+import { useContributionReversal } from "../../hooks/useContributionReversal";
 import { useContributions } from "../../hooks/useContributions";
 import { useMembers } from "../../hooks/useMembers";
 import { useAuthStore } from "../../store/authStore";
@@ -66,6 +68,11 @@ const MyContributionsScreen = ({ navigation, route }: any) => {
   } = useContributions(allowed ? memberId : undefined);
   const { members } = useMembers({ enabled: admin && viewingOther });
   const member = members.find((item) => item.uid === memberId);
+  const {
+    modal: reversalModal,
+    requestReversal,
+    reversingEntryId,
+  } = useContributionReversal();
 
   const poolEntries = useMemo(
     () =>
@@ -263,7 +270,13 @@ const MyContributionsScreen = ({ navigation, route }: any) => {
             )}
           </>
         }
-        renderItem={({ item }) => <ContributionLedgerRow entry={item} />}
+        renderItem={({ item }) => (
+          <ContributionLedgerRow
+            entry={item}
+            onReverse={admin ? requestReversal : undefined}
+            reversing={reversingEntryId === item.id}
+          />
+        )}
         ListEmptyComponent={
           activePool ? (
             <EmptyState
@@ -274,9 +287,10 @@ const MyContributionsScreen = ({ navigation, route }: any) => {
           ) : null
         }
       />
+      {reversalModal && <FeedbackModal {...reversalModal} />}
     </SafeAreaView>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg.secondary },

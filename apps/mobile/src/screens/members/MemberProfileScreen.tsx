@@ -16,8 +16,12 @@ import Icon from "../../components/common/FeatherIcon";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import OutlineButton from "../../components/common/OutlineButton";
 import ScreenHeader from "../../components/common/ScreenHeader";
+import FeedbackModal from "../../components/common/FeedbackModal";
 import BalanceBanner from "../../components/finance/BalanceBanner";
+import ContributionLedgerRow from "../../components/finance/ContributionLedgerRow";
 import LedgerRow from "../../components/finance/LedgerRow";
+import { useContributionReversal } from "../../hooks/useContributionReversal";
+import { useContributions } from "../../hooks/useContributions";
 import { subscribeToLedger } from "../../services/financeService";
 import {
   getMember,
@@ -32,6 +36,10 @@ import {
 } from "../../utils/financeStanding";
 import { LedgerEntry } from "../../types/finance";
 import { User } from "../../types/user";
+import {
+  getContributionTotals,
+  isReversibleContribution,
+} from "../../utils/contributionTotals";
 import { getFinanceTotals } from "../../utils/financeTotals";
 import { formatCurrency } from "../../utils/formatCurrency";
 import { formatDisplayDate } from "../../utils/formatDate";
@@ -158,6 +166,42 @@ const MemberProfileScreen = ({ navigation, route }: any) => {
     totalCharged,
     totalPaid,
   } = getFinanceTotals(sortedLedgerEntries);
+
+  // Only subscribe when the finance tab is actually permitted: a member
+  // viewing someone else's profile would otherwise open contribution
+  // listeners the security rules reject.
+  const financeVisible = Boolean(
+    member && canViewMemberFinanceDetails(user, member),
+  );
+  const {
+    entries: contributionEntries,
+    error: contributionsError,
+    loading: contributionsLoading,
+  } = useContributions(
+    financeVisible && member ? member.uid : undefined,
+  );
+  const {
+    modal: reversalModal,
+    requestReversal,
+    reversingEntryId,
+  } = useContributionReversal();
+
+  const memberContributions = useMemo(
+    () =>
+      [...contributionEntries].sort((left, right) => {
+        const leftDate = left.paidAt ?? left.createdAt;
+        const rightDate = right.paidAt ?? right.createdAt;
+        return (rightDate?.getTime() ?? 0) - (leftDate?.getTime() ?? 0);
+      }),
+    [contributionEntries],
+  );
+  // Reversed entries are excluded from the figures but still listed, so an
+  // admin can see that a correction happened rather than wonder where the
+  // money went.
+  const contributionTotals = useMemo(
+    () => getContributionTotals(memberContributions),
+    [memberContributions],
+  );
 
   if (loadError) {
     return (
@@ -366,7 +410,9 @@ const MemberProfileScreen = ({ navigation, route }: any) => {
                       tone={financeStandingColor}
                     />
                   </View>
-                  <Text style={styles.sectionLabel}>TRANSACTION HISTORY</Text>
+                  <Text style={styles.sectionLabel}>
+                    TRANSACTION HISTORY · DUES
+                  </Text>
                   {sortedLedgerEntries.length === 0 ? (
                     <Text style={styles.emptyText}>
                       No transactions recorded.
@@ -380,6 +426,60 @@ const MemberProfileScreen = ({ navigation, route }: any) => {
                   )}
                 </>
               )}
+              {/* Contributions are kept in their own section: they are pooled
+                  savings, not dues, so they must not read as if they settle
+                  the outstanding balance above. */}
+              <View style={styles.contributionHeader}>
+                <Text style={styles.sectionLabel}>
+                  TRANSACTION HISTORY · CONTRIBUTIONS
+                </Text>
+                {isAdmin(user) &&
+                  memberContributions.some(isReversibleContribution) && (
+                    <Text style={styles.sectionHint}>
+                      Tap a contribution to reverse and refund it.
+                    </Text>
+                  )}
+              </View>
+              {contributionsLoading ? (
+                <View style={styles.ledgerLoading}>
+                  <ActivityIndicator color={colors.gold.default} />
+                </View>
+              ) : contributionsError ? (
+                <Text style={styles.emptyText}>{contributionsError}</Text>
+              ) : memberContributions.length === 0 ? (
+                <Text style={styles.emptyText}>
+                  No contributions recorded.
+                </Text>
+              ) : (
+                <>
+                  <View style={styles.summaryRow}>
+                    <SummaryStat
+                      label="Contributed"
+                      value={formatCurrency(
+                        contributionTotals.totalContributed,
+                      )}
+                    />
+                    <SummaryStat
+                      label="Withdrawn"
+                      value={formatCurrency(contributionTotals.totalWithdrawn)}
+                    />
+                    <SummaryStat
+                      label="Available"
+                      value={formatCurrency(contributionTotals.available)}
+                    />
+                  </View>
+                  <View style={styles.ledgerList}>
+                    {memberContributions.map((entry) => (
+                      <ContributionLedgerRow
+                        key={entry.id}
+                        entry={entry}
+                        onReverse={isAdmin(user) ? requestReversal : undefined}
+                        reversing={reversingEntryId === entry.id}
+                      />
+                    ))}
+                  </View>
+                </>
+              )}
             </>
           ) : (
             <Text style={styles.restricted}>
@@ -387,12 +487,12 @@ const MemberProfileScreen = ({ navigation, route }: any) => {
             </Text>
           ))}
       </ScrollView>
+      {reversalModal && <FeedbackModal {...reversalModal} />}
     </SafeAreaView>
   );
-}
+};
 
 const Info = ({ label, value }: { label: string; value: string }) => {
-  const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.infoRow}>
@@ -400,7 +500,7 @@ const Info = ({ label, value }: { label: string; value: string }) => {
     <Text style={styles.infoValue}>{value}</Text>
   </View>
   );
-}
+};
 
 const SummaryStat = ({
   label,
@@ -411,7 +511,6 @@ const SummaryStat = ({
   tone?: string;
   value: string;
 }) => {
-  const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.summaryStat}>
@@ -421,7 +520,7 @@ const SummaryStat = ({
     <Text style={styles.summaryLabel}>{label}</Text>
   </View>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg.secondary },
@@ -519,6 +618,11 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     color: colors.text.secondary,
     fontWeight: typography.weight.bold,
     letterSpacing: 0.8,
+  },
+  contributionHeader: { gap: spacing.xs },
+  sectionHint: {
+    fontSize: typography.size.xs,
+    color: colors.text.tertiary,
   },
   editButton: {
     width: 40,

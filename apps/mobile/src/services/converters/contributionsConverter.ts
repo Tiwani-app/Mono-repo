@@ -61,6 +61,12 @@ export const contributionEntryFromRecord = (
   const recordedByEmail = asNullableString(record.recordedByEmail);
   const recordedByPhone = asNullableString(record.recordedByPhone);
   const withdrawRequestId = asNullableString(record.withdrawRequestId);
+  const provider =
+    record.provider === "stripe" || record.provider === "paystack"
+      ? record.provider
+      : null;
+  const reversedAt = asNullableDate(record.reversedAt, "reversedAt");
+  const refundId = asNullableString(record.refundId);
   return {
     id: requiredString(record, "id"),
     uid: requiredString({ uid: record.memberId }, "uid"),
@@ -76,6 +82,9 @@ export const contributionEntryFromRecord = (
     ...(recordedByEmail ? { recordedByEmail } : {}),
     ...(recordedByPhone ? { recordedByPhone } : {}),
     ...(withdrawRequestId ? { withdrawRequestId } : {}),
+    ...(provider ? { provider } : {}),
+    ...(reversedAt ? { reversedAt } : {}),
+    ...(refundId ? { refundId } : {}),
     createdAt: asNullableDate(record.createdAt, "createdAt"),
     paidAt: asNullableDate(record.paidAt, "paidAt"),
   };

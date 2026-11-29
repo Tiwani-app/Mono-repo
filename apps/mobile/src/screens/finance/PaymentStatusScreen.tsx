@@ -101,13 +101,25 @@ const PaymentStatusScreen = ({ navigation, route }: any) => {
   // Prefer the live listener; fall back to the actively-checked status so the
   // screen still resolves if the listener can't read the document.
   const status = intent?.status ?? checkedStatus ?? "pending";
-  const copy = statusCopy[status];
+  // A bank debit sits at "pending" for days. Showing "this usually takes a few
+  // seconds" for three days reads as a stuck payment and drives support
+  // requests, so say what is actually happening.
+  const copy =
+    status === "pending" && intent?.settlementState === "in_flight"
+      ? {
+          title: "Bank transfer in progress",
+          message:
+            "Your bank is processing this payment. It usually clears in 3–5 " +
+            "business days, and your ledger updates automatically once it does. " +
+            "You do not need to pay again.",
+        }
+      : statusCopy[status];
   const isInFlight = status === "pending" || status === "processing";
   const isTerminal = !isInFlight;
 
   return (
     <SafeAreaView style={styles.safe}>
-      <ScreenHeader title="Payment Status" />
+      <ScreenHeader title="Payment Status" showBack onBack={handleDone} />
       <View style={styles.content}>
         {isInFlight ? (
           <ActivityIndicator size="large" color={colors.gold.default} />
@@ -135,12 +147,17 @@ const PaymentStatusScreen = ({ navigation, route }: any) => {
           <Text style={styles.amount}>{formatCurrency(intent.amount)}</Text>
         )}
         {isInFlight && (
-          <OutlineButton
-            label={checking ? "Checking…" : "Check again"}
-            onPress={runCheck}
-            disabled={checking}
-            fullWidth
-          />
+          <>
+            <OutlineButton
+              label={checking ? "Checking…" : "Check again"}
+              onPress={runCheck}
+              disabled={checking}
+              fullWidth
+            />
+            {/* A bank debit stays in flight for days. Without this the member
+                has no way off this screen but to force-quit the app. */}
+            <GoldButton label="Back to Ledger" onPress={handleDone} fullWidth />
+          </>
         )}
         {isTerminal && (
           <GoldButton label="Back to Ledger" onPress={handleDone} fullWidth />

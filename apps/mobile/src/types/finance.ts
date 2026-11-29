@@ -32,6 +32,8 @@ export interface LedgerEntry {
   duesPeriodId?: string;
   reversedAt?: Date | null;
   provider?: 'stripe' | 'paystack';
+  /** Set only when a refund was actually raised at the gateway. */
+  refundId?: string | null;
 }
 
 export interface DuesPeriod {

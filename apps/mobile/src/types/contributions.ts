@@ -39,6 +39,13 @@ export interface ContributionEntry {
   recordedByEmail?: string;
   recordedByPhone?: string;
   withdrawRequestId?: string;
+  // Present only on gateway-paid contributions; absent for cash/bank entries
+  // an admin keyed in. Decides whether reversing also refunds.
+  provider?: "stripe" | "paystack";
+  // Set once reversed, so the entry is not offered for reversal twice.
+  reversedAt?: Date | null;
+  /** Set only when a refund was actually raised at the gateway. */
+  refundId?: string | null;
   createdAt: Date | null;
   paidAt: Date | null;
 }

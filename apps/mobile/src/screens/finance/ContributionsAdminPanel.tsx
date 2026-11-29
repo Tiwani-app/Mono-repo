@@ -17,7 +17,9 @@ import GoldButton from "../../components/common/GoldButton";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import OutlineButton from "../../components/common/OutlineButton";
 import SyncStatusBanner from "../../components/common/SyncStatusBanner";
+import ContributionLedgerRow from "../../components/finance/ContributionLedgerRow";
 import ContributionPoolCard from "../../components/finance/ContributionPoolCard";
+import { useContributionReversal } from "../../hooks/useContributionReversal";
 import { useContributions } from "../../hooks/useContributions";
 import { useMembers } from "../../hooks/useMembers";
 import { closeContributionPool } from "../../services/contributionsService";
@@ -25,6 +27,7 @@ import { ContributionPool } from "../../types/contributions";
 import {spacing, typography, useThemeColors, useThemedStyles, AppColors} from '../../theme';
 import {
   getContributionTotals,
+  isLiveContributionEntry,
   getMemberContributionAvailable,
 } from "../../utils/contributionTotals";
 import { formatCurrency } from "../../utils/formatCurrency";
@@ -69,6 +72,14 @@ const ContributionsAdminPanel = ({ navigation }: Props) => {
     setBreakdownMetric(null);
   };
   const [modal, setModal] = useState<FeedbackModalProps | null>(null);
+  // Reversal owns its own modal (see useContributionReversal) so the two
+  // flows cannot clobber each other's state.
+  const {
+    modal: reversalModal,
+    requestReversal,
+    reversingEntryId,
+  } = useContributionReversal();
+
   const closeModal = () => setModal(null);
 
   const pendingRequests = useMemo(
@@ -81,6 +92,20 @@ const ContributionsAdminPanel = ({ navigation }: Props) => {
   );
 
   const totals = useMemo(() => getContributionTotals(entries), [entries]);
+  // Reversed entries stay in this list. Money moved and then moved back, and
+  // hiding the correction made a reversal look like the record had been
+  // deleted — the row shows REVERSED instead.
+  const recentContributions = useMemo(
+    () =>
+      [...entries]
+        .sort(
+          (left, right) =>
+            ((right.paidAt ?? right.createdAt)?.getTime() ?? 0) -
+            ((left.paidAt ?? left.createdAt)?.getTime() ?? 0),
+        )
+        .slice(0, 4),
+    [entries],
+  );
 
   const handleClosePool = (pool: ContributionPool) => {
     if (closingPoolId) {
@@ -145,6 +170,7 @@ const ContributionsAdminPanel = ({ navigation }: Props) => {
   const personBreakdown = breakdownMetric
     ? Array.from(
         entries
+          .filter(isLiveContributionEntry)
           .reduce((totalsByUid, entry) => {
             const current = totalsByUid.get(entry.uid) ?? {
               contributed: 0,
@@ -198,6 +224,8 @@ const ContributionsAdminPanel = ({ navigation }: Props) => {
             label: entry.label,
             date: entry.paidAt ?? entry.createdAt,
             kind: entry.type,
+            provider: entry.provider,
+            reversedAt: entry.reversedAt ?? null,
             amount:
               breakdownMetric === "available" && entry.type === "payout"
                 ? -entry.amount
@@ -303,6 +331,32 @@ const ContributionsAdminPanel = ({ navigation }: Props) => {
               }
             />
           </TouchableOpacity>
+          <View style={styles.recentHeader}>
+            <Text style={[styles.sectionLabel, styles.sectionLabelFlush]}>
+              RECENT CONTRIBUTIONS
+            </Text>
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={() => navigation.navigate("ContributionLedger")}
+            >
+              <Text style={styles.viewAllLink}>View all</Text>
+            </TouchableOpacity>
+          </View>
+          {recentContributions.length > 0 ? (
+            <View style={styles.recentList}>
+              {recentContributions.map((entry) => (
+                <ContributionLedgerRow
+                  key={entry.id}
+                  entry={entry}
+                  subtitle={resolveMemberName(entry.uid)}
+                  onReverse={requestReversal}
+                  reversing={reversingEntryId === entry.id}
+                />
+              ))}
+            </View>
+          ) : (
+            <Text style={styles.recentEmpty}>No contributions yet.</Text>
+          )}
           <Text style={[styles.sectionLabel, { marginBottom: spacing.sm }]}>
             CONTRIBUTION POOLS
           </Text>
@@ -391,6 +445,7 @@ const ContributionsAdminPanel = ({ navigation }: Props) => {
 
   return (
     <>
+      {reversalModal && <FeedbackModal {...reversalModal} />}
       {modal && (
         <FeedbackModal {...modal} />
       )}
@@ -410,7 +465,27 @@ const ContributionsAdminPanel = ({ navigation }: Props) => {
               {breakdownUid ? (
                 entryBreakdown.length > 0 ? (
                   entryBreakdown.map((entry) => (
-                    <View key={entry.id} style={styles.breakdownRow}>
+                    <TouchableOpacity
+                      key={entry.id}
+                      style={styles.breakdownRow}
+                      activeOpacity={entry.kind === "contribution" ? 0.8 : 1}
+                      onLongPress={() =>
+                        requestReversal({
+                          id: entry.id,
+                          amount: entry.amount,
+                          type:
+                            entry.kind === "contribution"
+                              ? "contribution"
+                              : "payout",
+                          provider: entry.provider,
+                          reversedAt: entry.reversedAt,
+                        })
+                      }
+                      delayLongPress={400}
+                      disabled={
+                        entry.kind !== "contribution" || Boolean(entry.reversedAt)
+                      }
+                    >
                       <View style={styles.breakdownRowMain}>
                         <Text
                           style={styles.breakdownRowName}
@@ -421,6 +496,7 @@ const ContributionsAdminPanel = ({ navigation }: Props) => {
                             : entry.kind === "contribution"
                               ? "Contribution"
                               : "Withdrawal"}
+                          {entry.reversedAt ? " · reversed" : ""}
                         </Text>
                         {entry.date && (
                           <Text
@@ -432,9 +508,11 @@ const ContributionsAdminPanel = ({ navigation }: Props) => {
                         )}
                       </View>
                       <Text style={styles.breakdownRowValue}>
-                        {formatCurrency(entry.amount)}
+                        {reversingEntryId === entry.id
+                          ? "Reversing…"
+                          : formatCurrency(entry.amount)}
                       </Text>
-                    </View>
+                    </TouchableOpacity>
                   ))
                 ) : (
                   <Text style={styles.breakdownEmpty}>
@@ -584,6 +662,24 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   },
   requestsMeta: {
     marginTop: spacing.xs,
+    fontSize: typography.size.sm,
+    color: colors.text.secondary,
+  },
+  sectionLabelFlush: { marginTop: 0 },
+  recentHeader: {
+    marginTop: spacing.lg,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  viewAllLink: {
+    fontSize: typography.size.sm,
+    fontWeight: typography.weight.semibold,
+    color: colors.gold.light,
+  },
+  recentList: { marginTop: spacing.sm, gap: spacing.sm },
+  recentEmpty: {
+    marginTop: spacing.sm,
     fontSize: typography.size.sm,
     color: colors.text.secondary,
   },

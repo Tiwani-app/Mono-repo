@@ -1,3 +1,5 @@
+import { isStripeLiveKey } from "../utils/stripeKey";
+
 export type AppEnvironment = "development" | "staging" | "production";
 export type AppCheckAppleProvider =
   | "debug"
@@ -27,6 +29,8 @@ export interface ClientEnv {
   financeContactPhone: string;
   marketplaceRulesUrl: string;
   privacyPolicyUrl: string;
+  stripeLiveMode: boolean;
+  stripeMerchantCountryCode: string;
   stripeMerchantIdentifier: string;
   stripePublishableKey: string;
   supportUrl: string;
@@ -88,6 +92,9 @@ const parseAndroidProvider = (
 
 const appEnvironment = parseEnvironment(environmentValue);
 
+const stripePublishableKey =
+  process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "";
+
 export const env: ClientEnv = {
   accountDeletionUrl: process.env.EXPO_PUBLIC_ACCOUNT_DELETION_URL ?? "",
   appCheckAndroidDebugToken:
@@ -133,9 +140,15 @@ export const env: ClientEnv = {
   financeContactPhone: process.env.EXPO_PUBLIC_FINANCE_CONTACT_PHONE ?? "",
   marketplaceRulesUrl: process.env.EXPO_PUBLIC_MARKETPLACE_RULES_URL ?? "",
   privacyPolicyUrl: process.env.EXPO_PUBLIC_PRIVACY_POLICY_URL ?? "",
+  stripeLiveMode: isStripeLiveKey(stripePublishableKey),
+  // The country of the Stripe account the key belongs to (ISO 3166-1 alpha-2),
+  // not the member's country — Apple Pay and Google Pay reject a mismatch.
+  // Tiwani's Stripe account is American.
+  stripeMerchantCountryCode:
+    process.env.EXPO_PUBLIC_STRIPE_MERCHANT_COUNTRY_CODE ?? "US",
   stripeMerchantIdentifier:
     process.env.EXPO_PUBLIC_STRIPE_MERCHANT_IDENTIFIER ?? "",
-  stripePublishableKey: process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "",
+  stripePublishableKey,
   supportUrl: process.env.EXPO_PUBLIC_SUPPORT_URL ?? "",
   termsUrl: process.env.EXPO_PUBLIC_TERMS_URL ?? "",
   useFirebaseEmulators:

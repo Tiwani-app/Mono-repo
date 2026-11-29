@@ -7,6 +7,7 @@ docs/
   architecture/     System and data architecture notes
   guides/           Engineering guides for the mobile app
   operations/       Operational runbooks
+                      PAYMENTS_GO_LIVE.md — taking Stripe payments live
   planning/         Product planning and phase documents
   policies/         Policy drafts (privacy, terms, marketplace, support)
   production/       Production evidence and hardening notes

@@ -42,6 +42,13 @@ type NotificationTarget =
 interface PublishOrgAnnouncementInput {
   body: string;
   orgId: string;
+  /**
+   * Send to one member instead of the whole org. Firestore rules already
+   * allow a member to read an announcement whose `targetAudience` is their
+   * own uid, so this needs no rule change — and anything about one person's
+   * money must never go out org-wide.
+   */
+  memberUid?: string | null;
   relatedDocId?: string | null;
   sentBy?: string | null;
   target?: NotificationTarget | null;
@@ -282,6 +289,7 @@ export const publishOrgAnnouncement = async (
     return null;
   }
 
+  const memberUid = input.memberUid?.trim() || null;
   const announcementRef = db.collection("announcements").doc();
   await announcementRef.set({
     notifId: announcementRef.id,
@@ -289,7 +297,7 @@ export const publishOrgAnnouncement = async (
     title,
     body,
     type: input.type,
-    targetAudience: "all",
+    targetAudience: memberUid ?? "all",
     target: serializeTarget(input.target),
     relatedDocId: input.relatedDocId ?? null,
     sentAt: FieldValue.serverTimestamp(),
@@ -297,11 +305,14 @@ export const publishOrgAnnouncement = async (
     sentBy: input.sentBy ?? null,
   });
 
-  const tokenSnapshot = await db
+  let tokenQuery = db
     .collection("device_tokens")
     .where("orgId", "==", input.orgId)
-    .where("disabled", "==", false)
-    .get();
+    .where("disabled", "==", false);
+  if (memberUid) {
+    tokenQuery = tokenQuery.where("uid", "==", memberUid);
+  }
+  const tokenSnapshot = await tokenQuery.get();
   const eligibleTokenDocs = tokenSnapshot.docs.filter((doc) => {
     const token = doc.data().token;
     return typeof token === "string" && token.trim();

@@ -23,6 +23,30 @@ const iosApsEnvironment =
   (isProduction ? "production" : "development");
 const stripeMerchantIdentifier =
   process.env.EXPO_PUBLIC_STRIPE_MERCHANT_IDENTIFIER || "merchant.com.tiwani.app";
+const stripePublishableKey =
+  process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY || "";
+
+// A store build has to carry a live Stripe key, or members tap "Pay" and move
+// play money: a test-mode PaymentIntent succeeds in the sheet and the webhook
+// still credits the ledger, so nothing visibly fails — the money just never
+// arrives. Fail the build instead. The internal `preview` profile ships
+// appEnvironment "production" on purpose with a test key and opts out.
+if (isProduction && process.env.TIWANI_ALLOW_TEST_STRIPE_KEY !== "true") {
+  if (!stripePublishableKey) {
+    throw new Error(
+      "EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY is not set. A production build needs " +
+        "the live key (pk_live_...) from the EAS project environment. Set " +
+        "TIWANI_ALLOW_TEST_STRIPE_KEY=true only for internal test-mode builds.",
+    );
+  }
+  if (!stripePublishableKey.startsWith("pk_live_")) {
+    throw new Error(
+      `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY is "${stripePublishableKey.slice(0, 8)}…", ` +
+        "not a live key. A production build must use pk_live_... Set " +
+        "TIWANI_ALLOW_TEST_STRIPE_KEY=true only for internal test-mode builds.",
+    );
+  }
+}
 
 module.exports = {
   expo: {

@@ -2,6 +2,7 @@ import React from 'react';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import AdHocChargeScreen from '../screens/finance/AdHocChargeScreen';
 import ChargeLedgerScreen from '../screens/finance/ChargeLedgerScreen';
+import ContributionLedgerScreen from '../screens/finance/ContributionLedgerScreen';
 import ContributeScreen from '../screens/finance/ContributeScreen';
 import ContributionPoolFormScreen from '../screens/finance/ContributionPoolFormScreen';
 import ContributionPoolMembersScreen from '../screens/finance/ContributionPoolMembersScreen';
@@ -36,6 +37,10 @@ const FinanceStack = () => {
     <Stack.Screen name="MyLedger" component={MyLedgerScreen} />
     <Stack.Screen name="MyContributions" component={MyContributionsScreen} />
     <Stack.Screen name="ChargeLedger" component={ChargeLedgerScreen} />
+    <Stack.Screen
+      name="ContributionLedger"
+      component={ContributionLedgerScreen}
+    />
     <Stack.Screen name="DuesPeriodForm" component={DuesPeriodFormScreen} />
     <Stack.Screen name="DuesPeriodMembers" component={DuesPeriodMembersScreen} />
     <Stack.Screen name="RecordPayment" component={RecordPaymentScreen} />

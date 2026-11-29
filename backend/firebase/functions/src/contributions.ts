@@ -6,8 +6,14 @@ import {
   publishOrgAnnouncement,
 } from "./activityNotifications";
 import { assertMemberInOrg, assertSameOrg, requireActiveUser } from "./authz";
-import { applyContributionEntry, ContributionEntryType } from "./contributionsLedgerService";
+import {
+  applyContributionEntry,
+  ContributionEntryType,
+  reverseContributionEntry,
+} from "./contributionsLedgerService";
 import { db } from "./firebase";
+import { RefundChannel, refundNoticeBody } from "./refundNotice";
+import { getStripeClient, stripeSecretKey } from "./stripeClient";
 import { AuthenticatedUser } from "./types";
 import {
   stringField,
@@ -498,3 +504,114 @@ export const recordContributionPayout = onCall(async (request) => {
 
   return { ok: true, requestId, payoutEntryId: payoutRef.id };
 });
+
+/**
+ * Reverses a member's contribution, refunding it at the gateway first.
+ *
+ * The charge side has had `finance.ts::reversePayment` since gateway payments
+ * shipped; contributions had no equivalent, so a self-serve pool contribution
+ * could be taken but never given back from inside the app.
+ */
+export const reverseContribution = onCall(
+  { secrets: [stripeSecretKey] },
+  async (request) => {
+    const user = await requireActiveUser(request, ["admin"]);
+    const entryId = stringField(request.data, "entryId", { maxLength: 160 });
+    const note = optionalStringField(request.data, "note", { maxLength: 500 });
+    // Only meaningful for Paystack, where the refund is made by hand.
+    const refundedExternally =
+      recordFromData(request.data).refundedExternally === true;
+
+    const entryRef = db.collection("contributions").doc(entryId);
+    const entrySnapshot = await entryRef.get();
+    if (!entrySnapshot.exists) {
+      throw new HttpsError("not-found", "Contribution not found.");
+    }
+    const entry = entrySnapshot.data() ?? {};
+    assertSameOrg(user, entry.orgId);
+
+    // Refund before touching the pool, exactly as reversePayment does: if the
+    // refund fails the totals must stay put, or the pool shrinks while the
+    // member's money is still sitting with the provider.
+    //
+    // `reference` holds the gateway's own id (the Stripe PaymentIntent);
+    // `paymentIntentId` is Tiwani's own payment_intents doc id.
+    // Admin-recorded cash contributions have neither and skip this entirely.
+    let refundId: string | null = null;
+    if (entry.provider === "stripe" && typeof entry.reference === "string") {
+      let refund;
+      try {
+        refund = await getStripeClient().refunds.create({
+          payment_intent: entry.reference,
+        });
+      } catch (error) {
+        throw new HttpsError(
+          "failed-precondition",
+          `Stripe could not refund this contribution: ${
+            error instanceof Error ? error.message : "unknown error"
+          }. The pool was not changed.`,
+        );
+      }
+      if (refund.status !== "succeeded") {
+        throw new HttpsError(
+          "failed-precondition",
+          `Stripe refund did not complete (status: ${refund.status ?? "unknown"}). ` +
+            "The pool was not changed — check the Stripe Dashboard and try again.",
+        );
+      }
+      refundId = refund.id;
+    } else if (entry.provider === "paystack" && !refundedExternally) {
+      // Paystack refunds are not automated anywhere in this codebase, so the
+      // money can only have been returned by hand. Reversing the pool without
+      // that having happened would leave the member short, so the admin has to
+      // state plainly that they have already refunded it. Blocking outright
+      // would be worse: it would leave no way to correct the ledger at all.
+      throw new HttpsError(
+        "failed-precondition",
+        "Refund this contribution in the Paystack dashboard first, then reverse " +
+          "it here confirming the refund has gone through.",
+      );
+    }
+
+    const result = await reverseContributionEntry({
+      entryRef,
+      note,
+      refundId,
+      actor: { uid: user.uid, role: user.profile.role },
+    });
+
+    // Tell the member their money is on its way, and by when. Without this
+    // the contribution simply disappears from their ledger and the only
+    // signal left is their bank statement, days later.
+    const channel: RefundChannel = refundId
+      ? "stripe"
+      : entry.provider === "paystack" && refundedExternally
+        ? "paystack"
+        : "manual";
+    const noticeBody = refundNoticeBody({
+      amount: formatNotificationCurrency(result.amount),
+      channel,
+      label: result.label,
+      refundedAt: new Date(),
+    });
+    if (noticeBody && result.memberId) {
+      await publishOrgAnnouncement({
+        orgId: user.profile.orgId,
+        memberUid: result.memberId,
+        type: "finance",
+        title: "Contribution refunded",
+        body: noticeBody,
+        relatedDocId: result.entryId,
+        sentBy: user.uid,
+        target: { route: "my_contributions" },
+      });
+    }
+
+    return {
+      ok: true,
+      ...result,
+      refunded: refundId !== null,
+      refundedExternally: refundId === null && refundedExternally,
+    };
+  },
+);
