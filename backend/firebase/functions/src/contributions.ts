@@ -12,6 +12,7 @@ import {
   reverseContributionEntry,
 } from "./contributionsLedgerService";
 import { db } from "./firebase";
+import { RefundChannel, refundNoticeBody } from "./refundNotice";
 import { getStripeClient, stripeSecretKey } from "./stripeClient";
 import { AuthenticatedUser } from "./types";
 import {
@@ -578,6 +579,33 @@ export const reverseContribution = onCall(
       refundId,
       actor: { uid: user.uid, role: user.profile.role },
     });
+
+    // Tell the member their money is on its way, and by when. Without this
+    // the contribution simply disappears from their ledger and the only
+    // signal left is their bank statement, days later.
+    const channel: RefundChannel = refundId
+      ? "stripe"
+      : entry.provider === "paystack" && refundedExternally
+        ? "paystack"
+        : "manual";
+    const noticeBody = refundNoticeBody({
+      amount: formatNotificationCurrency(result.amount),
+      channel,
+      label: result.label,
+      refundedAt: new Date(),
+    });
+    if (noticeBody && result.memberId) {
+      await publishOrgAnnouncement({
+        orgId: user.profile.orgId,
+        memberUid: result.memberId,
+        type: "finance",
+        title: "Contribution refunded",
+        body: noticeBody,
+        relatedDocId: result.entryId,
+        sentBy: user.uid,
+        target: { route: "my_contributions" },
+      });
+    }
 
     return {
       ok: true,

@@ -216,6 +216,54 @@ expectBuildAllowed('for an internal test-mode build that opts out', {
   EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY: 'pk_test_x',
 });
 expectBuildAllowed('for development', { EXPO_PUBLIC_APP_ENV: 'development' });
+
+// Apple Pay is invisible when it breaks: the sheet simply shows card entry and
+// no wallet, with no error anywhere. The chain is app.config.js -> the Stripe
+// expo plugin -> the iOS entitlement, plus the env var the runtime gates the
+// sheet's applePay block on. Assert the whole chain rather than any one link.
+const appConfig = require(appConfigPath);
+const stripePlugin = (appConfig.expo?.plugins ?? []).find(
+  (entry) => Array.isArray(entry) && entry[0] === '@stripe/stripe-react-native',
+);
+assert(
+  stripePlugin,
+  'app.config.js must configure the @stripe/stripe-react-native plugin',
+);
+const merchantIdentifier = stripePlugin[1]?.merchantIdentifier;
+assert(
+  typeof merchantIdentifier === 'string' &&
+    merchantIdentifier.startsWith('merchant.'),
+  `Stripe plugin merchantIdentifier must be an Apple merchant id (merchant.*), got ${JSON.stringify(merchantIdentifier)}`,
+);
+assert(
+  stripePlugin[1]?.enableGooglePay === true,
+  'Stripe plugin must set enableGooglePay so the Android wallet metadata is written',
+);
+
+const { setApplePayEntitlement } = require(
+  path.join(root, 'apps/mobile/node_modules/@stripe/stripe-react-native/lib/commonjs/plugin/withStripe.js'),
+);
+const entitlements = setApplePayEntitlement(merchantIdentifier, {});
+assert(
+  (entitlements['com.apple.developer.in-app-payments'] ?? []).includes(
+    merchantIdentifier,
+  ),
+  'the Stripe plugin no longer writes the com.apple.developer.in-app-payments entitlement; Apple Pay would silently vanish from the sheet',
+);
+
+// useStripePaymentSheet only passes an `applePay` block when this is set, so a
+// store build without it ships with the wallet quietly missing.
+for (const profile of ['production', 'productionCandidate']) {
+  assert(
+    easConfig.build?.[profile]?.env?.EXPO_PUBLIC_STRIPE_MERCHANT_IDENTIFIER ===
+      merchantIdentifier,
+    `eas.json ${profile} profile must set EXPO_PUBLIC_STRIPE_MERCHANT_IDENTIFIER to ${merchantIdentifier} or Apple Pay will not appear in the payment sheet`,
+  );
+  assert(
+    easConfig.build?.[profile]?.env?.EXPO_PUBLIC_STRIPE_MERCHANT_COUNTRY_CODE,
+    `eas.json ${profile} profile must set EXPO_PUBLIC_STRIPE_MERCHANT_COUNTRY_CODE`,
+  );
+}
 NODE
 
 echo "Static production-gate checks passed."

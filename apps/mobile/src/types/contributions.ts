@@ -44,6 +44,8 @@ export interface ContributionEntry {
   provider?: "stripe" | "paystack";
   // Set once reversed, so the entry is not offered for reversal twice.
   reversedAt?: Date | null;
+  /** Set only when a refund was actually raised at the gateway. */
+  refundId?: string | null;
   createdAt: Date | null;
   paidAt: Date | null;
 }

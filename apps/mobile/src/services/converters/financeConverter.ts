@@ -63,6 +63,7 @@ export const ledgerEntryFromRecord = (record: RawRecord): LedgerEntry => {
     ...(recordedByPhone ? { recordedByPhone } : {}),
     duesPeriodId: asNullableString(record.duesPeriodId) ?? undefined,
     reversedAt: asNullableDate(record.reversedAt, "reversedAt"),
+    refundId: asNullableString(record.refundId),
     ...(record.provider === "stripe" || record.provider === "paystack"
       ? { provider: record.provider }
       : {}),

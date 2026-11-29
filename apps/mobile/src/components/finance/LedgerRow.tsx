@@ -1,5 +1,5 @@
 import React from 'react';
-import {StyleSheet, Text, TouchableOpacity, View} from 'react-native';
+import {ActivityIndicator, StyleSheet, Text, TouchableOpacity, View} from 'react-native';
 import Icon from '../common/FeatherIcon';
 import Badge from '../common/Badge';
 import {spacing, typography, useThemeColors, useThemedStyles, AppColors} from '../../theme';
@@ -11,6 +11,7 @@ import {
 } from '../../utils/financeChargeStatus';
 import {formatCurrency} from '../../utils/formatCurrency';
 import {formatDisplayDate} from '../../utils/formatDate';
+import {getRefundArrivalLabel, getRefundChannel} from '../../utils/refundArrival';
 
 const TYPE_ICONS: Record<LedgerType, string> = {
   dues: 'file-text',
@@ -27,9 +28,10 @@ interface Props {
   onDelete?: (entry: LedgerEntry) => void;
   onPay?: (entry: LedgerEntry) => void;
   onReverse?: (entry: LedgerEntry) => void;
+  reversing?: boolean;
 }
 
-const LedgerRow = ({entry, onDelete, onPay, onReverse}: Props) => {
+const LedgerRow = ({entry, onDelete, onPay, onReverse, reversing = false}: Props) => {
   const colors = useThemeColors();
   const styles = useThemedStyles(createStyles);
 
@@ -40,8 +42,17 @@ const LedgerRow = ({entry, onDelete, onPay, onReverse}: Props) => {
       ? `${entry.label} · ${entry.appliedChargeLabel}`
       : entry.label;
   const displayStatus = getChargeDisplayStatus(entry);
-  const badgeLabel = chargeStatusLabel(displayStatus);
-  const badgeColor = chargeStatusColor(displayStatus);
+  // A reversed payment is not a payment any more. Leaving it badged PAID made
+  // the dues ledger disagree with the balance it had just reopened.
+  const isReversed = Boolean(entry.reversedAt);
+  const badgeLabel = isReversed ? 'REVERSED' : chargeStatusLabel(displayStatus);
+  const badgeColor = isReversed
+    ? colors.status.error
+    : chargeStatusColor(displayStatus);
+  const refundLabel = getRefundArrivalLabel(
+    entry.reversedAt,
+    getRefundChannel(entry),
+  );
 
   return (
     <TouchableOpacity
@@ -50,19 +61,38 @@ const LedgerRow = ({entry, onDelete, onPay, onReverse}: Props) => {
       disabled={!onPay}
       activeOpacity={onPay ? 0.8 : 1}
     >
-      <View style={[styles.iconBox, isPayment && styles.paymentIcon]}>
+      <View
+        style={[
+          styles.iconBox,
+          isPayment && styles.paymentIcon,
+          isReversed && styles.reversedIcon,
+        ]}
+      >
         <Icon
-          name={TYPE_ICONS[entry.type]}
+          name={isReversed ? 'rotate-ccw' : TYPE_ICONS[entry.type]}
           size={16}
-          color={isPayment ? colors.status.success : colors.gold.default}
+          color={
+            isReversed
+              ? colors.text.secondary
+              : isPayment
+                ? colors.status.success
+                : colors.gold.default
+          }
         />
       </View>
       <View style={styles.content}>
-        <Text style={styles.label}>{title}</Text>
+        <Text style={[styles.label, isReversed && styles.mutedText]}>{title}</Text>
         <Text style={styles.date}>{date ? formatDisplayDate(date) : 'No date'}</Text>
+        {refundLabel ? <Text style={styles.refundNote}>{refundLabel}</Text> : null}
       </View>
       <View style={styles.trailing}>
-        <Text style={[styles.amount, isPayment && styles.paymentAmount]}>
+        <Text
+          style={[
+            styles.amount,
+            isPayment && !isReversed && styles.paymentAmount,
+            isReversed && styles.reversedAmount,
+          ]}
+        >
           {isPayment ? '+' : '-'}
           {formatCurrency(entry.amount)}
         </Text>
@@ -85,13 +115,20 @@ const LedgerRow = ({entry, onDelete, onPay, onReverse}: Props) => {
           style={styles.deleteButton}
           onPress={() => onReverse(entry)}
           activeOpacity={0.8}
+          disabled={reversing}
+          accessibilityRole="button"
+          accessibilityLabel={`Reverse ${title} payment of ${formatCurrency(entry.amount)}`}
         >
-          <Icon name="rotate-ccw" size={16} color={colors.status.error} />
+          {reversing ? (
+            <ActivityIndicator size="small" color={colors.status.error} />
+          ) : (
+            <Icon name="rotate-ccw" size={16} color={colors.status.error} />
+          )}
         </TouchableOpacity>
       )}
     </TouchableOpacity>
   );
-}
+};
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   row: {
@@ -114,9 +151,12 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     backgroundColor: `${colors.gold.default}18`,
   },
   paymentIcon: {backgroundColor: `${colors.status.success}18`},
+  reversedIcon: {backgroundColor: `${colors.text.secondary}18`},
   content: {flex: 1, gap: spacing.xs},
   label: {fontSize: typography.size.base, fontWeight: typography.weight.semibold, color: colors.text.primary},
+  mutedText: {color: colors.text.secondary},
   date: {fontSize: typography.size.sm, color: colors.text.secondary},
+  refundNote: {fontSize: typography.size.xs, color: colors.gold.default},
   trailing: {alignItems: 'flex-end', gap: spacing.xs},
   deleteButton: {
     width: 36,
@@ -128,6 +168,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   },
   amount: {fontSize: typography.size.base, fontWeight: typography.weight.bold, color: colors.text.primary},
   paymentAmount: {color: colors.status.success},
+  reversedAmount: {color: colors.text.secondary, textDecorationLine: 'line-through'},
 });
 
 // Memoized so ledger list re-renders skip unchanged rows.

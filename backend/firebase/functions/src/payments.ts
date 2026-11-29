@@ -658,6 +658,56 @@ const findPaymentIntentRef = async (
   return query.empty ? null : query.docs[0].ref;
 };
 
+/**
+ * Marks the reversed ledger entry whose refund the bank sent back, so the
+ * failure is visible instead of only living in a log line. Searches both
+ * ledgers because `refundId` is written by `reversePayment` (dues) and
+ * `reverseContributionEntry` (contributions) alike.
+ *
+ * Returns a human-readable description of what was flagged, or null when the
+ * refund belongs to no entry we wrote (a refund issued straight from the
+ * Stripe Dashboard, for instance).
+ */
+const flagFailedRefund = async (
+  refundId: string,
+  failureReason: string | null,
+): Promise<string | null> => {
+  for (const collection of ["finance", "contributions"]) {
+    const query = await db
+      .collection(collection)
+      .where("refundId", "==", refundId)
+      .limit(1)
+      .get();
+    if (query.empty) {
+      continue;
+    }
+    const doc = query.docs[0];
+    await doc.ref.update({
+      refundFailed: true,
+      refundFailureReason: failureReason,
+      refundFailedAt: FieldValue.serverTimestamp(),
+    });
+    const orgId = doc.data().orgId;
+    if (typeof orgId === "string" && orgId) {
+      await writeSystemAuditLogForOrg(
+        orgId,
+        "refund.failed",
+        `${collection}/${doc.id}`,
+        {
+          refundId,
+          failureReason,
+          memberId: doc.data().memberId ?? null,
+          amount: doc.data().amount ?? null,
+          // The entry stays reversed; the member still needs paying.
+          ledgerActionRequired: true,
+        },
+      );
+    }
+    return `${collection}/${doc.id}`;
+  }
+  return null;
+};
+
 // Paystack's own docs recommend re-verifying a transaction server-side before
 // crediting, rather than trusting the webhook payload alone (payment-feature.md §5.4).
 const paystackVerifyTransaction = async (
@@ -862,6 +912,32 @@ export const stripeWebhook = onRequest(
             : "") +
           (intentRef ? "" : " — no matching payment_intents doc."),
       );
+    } else if (
+      event.type === "charge.refund.updated" ||
+      event.type === "refund.failed"
+    ) {
+      // `refunds.create` returning "succeeded" only means Stripe accepted the
+      // refund, not that the bank took it. A refund can fail days later — the
+      // bank hands the money back to Stripe and the member never receives it,
+      // while our ledger already says reversed. Stripe documents this taking
+      // up to 30 days.
+      //
+      // The ledger is deliberately not un-reversed: the pool totals were
+      // corrected on purpose and the money is back with the org, so the fix
+      // is to pay the member another way. What matters is that somebody is
+      // told, instead of the member waiting for a credit that never comes.
+      const refund = event.data.object as { id?: string; status?: string; failure_reason?: string };
+      const failed = refund.status === "failed" || event.type === "refund.failed";
+      if (failed && typeof refund.id === "string") {
+        const flagged = await flagFailedRefund(refund.id, refund.failure_reason ?? null);
+        console.error(
+          `stripeWebhook: refund ${refund.id} FAILED ` +
+            `(${refund.failure_reason ?? "no reason given"}). ` +
+            (flagged
+              ? `Flagged ${flagged}. The member has not been refunded.`
+              : "No matching ledger entry found — reconcile by hand."),
+        );
+      }
     }
 
     // Always 200 once the event is durably processed (or already a known

@@ -14,6 +14,7 @@ import {
   paidStatusFor,
   recalculateMemberFinance,
 } from "./financeLedgerService";
+import { refundNoticeBody } from "./refundNotice";
 import { getStripeClient, stripeSecretKey } from "./stripeClient";
 import { AuthenticatedUser } from "./types";
 import {
@@ -489,7 +490,11 @@ export const reversePayment = onCall(
       reversedAt: FieldValue.serverTimestamp(),
       reversedBy: user.uid,
       reversalNote: note,
-      ...(refundId ? { refundId } : {}),
+      // `refundedAt` is when the money started its way back, which is what
+      // the arrival estimate shown to the member counts from.
+      ...(refundId
+        ? { refundId, refundedAt: FieldValue.serverTimestamp() }
+        : {}),
     });
     transaction.update(
       memberRef,
@@ -505,6 +510,31 @@ export const reversePayment = onCall(
         ...(refundId ? { refundId, provider: "stripe" } : {}),
       }, transaction);
   });
+
+  // Tell the member where their money went and by when it lands, matching
+  // the contribution reversal in contributions.ts.
+  const noticeBody = refundNoticeBody({
+    amount: formatNotificationCurrency(amount),
+    channel: refundId ? "stripe" : "manual",
+    label:
+      typeof payment.appliedChargeLabel === "string" &&
+      payment.appliedChargeLabel.trim()
+        ? payment.appliedChargeLabel
+        : "a payment",
+    refundedAt: new Date(),
+  });
+  if (noticeBody) {
+    await publishOrgAnnouncement({
+      orgId: user.profile.orgId,
+      memberUid: payment.memberId,
+      type: "finance",
+      title: "Payment refunded",
+      body: noticeBody,
+      relatedDocId: paymentId,
+      sentBy: user.uid,
+      target: { route: "my_ledger" },
+    });
+  }
 
   return { ok: true, paymentId, refunded: refundId !== null };
 });

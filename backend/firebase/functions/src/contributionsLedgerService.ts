@@ -126,6 +126,8 @@ export interface ReverseContributionEntryInput {
 export interface ReverseContributionEntryResult {
   entryId: string;
   poolId: string;
+  memberId: string;
+  label: string;
   amount: number;
   contributorRemoved: boolean;
 }
@@ -215,7 +217,11 @@ export const reverseContributionEntry = async (
       reversedAt: FieldValue.serverTimestamp(),
       reversedBy: actor.uid,
       reversalNote: note,
-      ...(refundId ? { refundId } : {}),
+      // `refundedAt` is when the money started its way back, which is what
+      // the arrival estimate shown to the member counts from.
+      ...(refundId
+        ? { refundId, refundedAt: FieldValue.serverTimestamp() }
+        : {}),
     });
     transaction.update(poolRef, {
       totalContributed: FieldValue.increment(-amount),
@@ -242,6 +248,8 @@ export const reverseContributionEntry = async (
     return {
       entryId: entryRef.id,
       poolId: String(entry.poolId),
+      memberId: String(entry.memberId ?? ""),
+      label: String(entry.label ?? "Contribution"),
       amount,
       contributorRemoved,
     };

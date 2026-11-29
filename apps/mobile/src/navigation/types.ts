@@ -27,6 +27,7 @@ export type FinanceStackParamList = {
   MyLedger: { memberId?: string } | undefined;
   MyContributions: { memberId?: string } | undefined;
   ChargeLedger: undefined;
+  ContributionLedger: undefined;
   DuesPeriodForm: { duesPeriodId?: string } | undefined;
   DuesPeriodMembers: { duesPeriodId: string };
   RecordPayment: { memberId?: string } | undefined;
