@@ -68,6 +68,18 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == userId;
     }
 
+    function orgPath() {
+      return /databases/$(database)/documents/organisations/$(userOrgId());
+    }
+
+    // An approver or the treasurer, from the organisation's expense settings.
+    // Guarded by exists() because an organisation that never switched the
+    // module on has no document to read.
+    function isExpenseOfficer() {
+      return isActive() && exists(orgPath()) &&
+        get(orgPath()).data.get("expense", {}).get("officerUids", []).hasAny([request.auth.uid]);
+    }
+
     match /organisations/{orgId} {
       allow read: if sameOrgId(orgId);
       allow create, update: if isAdmin() && sameOrgId(orgId);
@@ -187,6 +199,18 @@ service cloud.firestore {
 
     match /contribution_withdraw_requests/{requestId} {
       allow read: if sameOrgExisting() && (isAdmin() || resource.data.memberId == request.auth.uid);
+      allow create, update, delete: if false;
+    }
+
+    // Expenses are written only by callables, as withdrawals are. Clients read.
+    // `officerUids` is the flat, derived list maintained by
+    // updateExpenseSettings; rules cannot search the nested approvalChain.
+    match /expense_requests/{requestId} {
+      allow read: if sameOrgExisting() && (
+        resource.data.memberId == request.auth.uid ||
+        isAdmin() ||
+        isExpenseOfficer()
+      );
       allow create, update, delete: if false;
     }
 

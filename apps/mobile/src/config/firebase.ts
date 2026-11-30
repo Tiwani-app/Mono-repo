@@ -134,6 +134,13 @@ const configureFirebaseDevelopmentEmulators = () => {
   loadNativeFactory<FirebaseFunctionsTypes.Module>(
     "@react-native-firebase/functions",
   )().useEmulator(host, 5001);
+  // Storage was missing here, so every upload made while the rest of the app
+  // was pointed at emulators went to the real bucket instead - profile photos,
+  // library documents, marketplace images and expense receipts alike. That is
+  // why verification had to forbid uploads outright.
+  loadNativeFactory<FirebaseStorageTypes.Module>(
+    "@react-native-firebase/storage",
+  )().useEmulator(host, 9199);
   firebaseEmulatorsConfigured = true;
 };
 

@@ -45,6 +45,45 @@ service firebase.storage {
         request.resource.size <= 5 * 1024 * 1024;
     }
 
+    // An expense officer: an approver or the treasurer, from the
+    // organisation's expense settings. officerUids is the flat, derived list
+    // that updateExpenseSettings maintains, because rules cannot search the
+    // nested approvalChain.
+    function expenseOfficer(orgId) {
+      return isActive() &&
+        firestore.get(/databases/(default)/documents/organisations/$(orgId))
+          .data.get("expense", {}).get("officerUids", [])
+          .hasAny([request.auth.uid]);
+    }
+
+    // Receipts and instruction screenshots. Photographs and emailed invoices
+    // both arrive here, so images and PDFs are allowed, capped to match the
+    // client's own 15MB limit.
+    function evidenceUpload(fileName) {
+      return request.resource != null &&
+        (
+          request.resource.contentType.matches("image/.*") ||
+          request.resource.contentType == "application/pdf" ||
+          fileName.matches(".*\\.[pP][dD][fF]$") ||
+          fileName.matches(".*\\.[jJ][pP][eE]?[gG]$") ||
+          fileName.matches(".*\\.[pP][nN][gG]$") ||
+          fileName.matches(".*\\.[hH][eE][iI][cC]$")
+        ) &&
+        request.resource.size <= 15 * 1024 * 1024;
+    }
+
+    // Evidence is written by the claimant and read by the claimant, admins and
+    // the expense officers who have to judge the claim. The uid in the path is
+    // what makes "the claimant" expressible here.
+    match /organisations/{orgId}/expenses/{memberId}/{requestId}/{fileName} {
+      allow read: if sameOrg(orgId) && (
+        request.auth.uid == memberId || isAdmin() || expenseOfficer(orgId)
+      );
+      allow write: if sameOrg(orgId) &&
+        request.auth.uid == memberId &&
+        evidenceUpload(fileName);
+    }
+
     match /organisations/{orgId}/library/{documentId}/{fileName} {
       allow read: if sameOrg(orgId);
       allow write: if isAdmin() && sameOrg(orgId) && pdfUpload(fileName);

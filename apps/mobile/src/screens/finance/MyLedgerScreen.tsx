@@ -398,6 +398,9 @@ const MyLedgerScreen = ({ navigation, route }: any) => {
               if (next === "contributions") {
                 navigation.replace("MyContributions");
               }
+              if (next === "expenses") {
+                navigation.navigate("ExpenseList");
+              }
             }}
           />
         </View>

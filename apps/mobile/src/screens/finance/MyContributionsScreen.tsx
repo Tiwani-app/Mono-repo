@@ -167,6 +167,9 @@ const MyContributionsScreen = ({ navigation, route }: any) => {
               if (next === "dues") {
                 navigation.replace("MyLedger");
               }
+              if (next === "expenses") {
+                navigation.navigate("ExpenseList");
+              }
             }}
           />
         </View>

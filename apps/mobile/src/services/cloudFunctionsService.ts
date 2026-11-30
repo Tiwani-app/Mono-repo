@@ -523,3 +523,76 @@ export const sendAnnouncementPushCallable = (input: SendAnnouncementInput) =>
       invalidated: number;
     }
   >("sendAnnouncementPush", input);
+
+/* ------------------------------------------------------------- expenses */
+
+export interface ExpenseEvidencePayload {
+  kind: "purchase" | "instruction";
+  storagePath: string;
+  fileName: string;
+  contentType: string;
+}
+
+export interface SubmitExpensePayload {
+  requestId?: string;
+  title: string;
+  category: string;
+  amount: number;
+  spentAt: string;
+  description: string;
+  evidence: ExpenseEvidencePayload[];
+  noPurchaseEvidenceReason: string;
+}
+
+export const submitExpenseRequestCallable = (payload: SubmitExpensePayload) =>
+  callCloudFunction<
+    SubmitExpensePayload,
+    { ok: boolean; requestId: string; status: string }
+  >("submitExpenseRequest", payload);
+
+export const reviewExpenseRequestCallable = (
+  requestId: string,
+  decision: "approve" | "reject",
+  reason: string,
+) =>
+  callCloudFunction<
+    { requestId: string; decision: string; reason: string },
+    { ok: boolean; requestId: string; status: string }
+  >("reviewExpenseRequest", { requestId, decision, reason });
+
+export const holdExpenseRequestCallable = (requestId: string, reason: string) =>
+  callCloudFunction<
+    { requestId: string; reason: string },
+    { ok: boolean; requestId: string; status: string }
+  >("holdExpenseRequest", { requestId, reason });
+
+export const releaseExpenseRequestCallable = (requestId: string) =>
+  callCloudFunction<
+    { requestId: string },
+    { ok: boolean; requestId: string; status: string }
+  >("releaseExpenseRequest", { requestId });
+
+export const markExpenseRequestPaidCallable = (payload: {
+  requestId: string;
+  paidAt: string;
+  method: string;
+  reference: string;
+  note: string;
+}) =>
+  callCloudFunction<
+    typeof payload,
+    { ok: boolean; requestId: string; status: string }
+  >("markExpenseRequestPaid", payload);
+
+export const cancelExpenseRequestCallable = (requestId: string) =>
+  callCloudFunction<
+    { requestId: string },
+    { ok: boolean; requestId: string; status: string }
+  >("cancelExpenseRequest", { requestId });
+
+export const updateExpenseSettingsCallable = (payload: {
+  enabled: boolean;
+  approvalChain: { title: string; approverUids: string[] }[];
+  treasurerUids: string[];
+  selfApprovalPolicy: "block" | "skip_step";
+}) => callCloudFunction<typeof payload, { ok: boolean }>("updateExpenseSettings", payload);

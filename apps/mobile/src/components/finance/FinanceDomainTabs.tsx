@@ -11,6 +11,7 @@ interface Props {
 const tabs: { label: string; value: FinanceDomain }[] = [
   { label: "Contributions", value: "contributions" },
   { label: "Dues", value: "dues" },
+  { label: "Expenses", value: "expenses" },
 ];
 
 const FinanceDomainTabs = ({ value, onChange }: Props) => {

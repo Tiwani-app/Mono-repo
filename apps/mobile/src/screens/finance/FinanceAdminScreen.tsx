@@ -71,6 +71,14 @@ const FinanceAdminScreen = ({ navigation }: any) => {
 
   const { user } = useAuthStore();
   const admin = isAdmin(user);
+
+  const handleDomainChange = (next: FinanceDomain) => {
+    if (next === "expenses") {
+      navigation.navigate("ExpenseList");
+      return;
+    }
+    setDomain(next);
+  };
   const {
     duesPeriods,
     error: financeError,
@@ -161,7 +169,7 @@ const FinanceAdminScreen = ({ navigation }: any) => {
       <SafeAreaView style={styles.safe}>
         <ScreenHeader title="Finance" rightElement={myLedgerButton} />
         <View style={styles.tabsWrap}>
-          <FinanceDomainTabs value={domain} onChange={setDomain} />
+          <FinanceDomainTabs value={domain} onChange={handleDomainChange} />
         </View>
         <EmptyState
           icon="!"
@@ -177,7 +185,7 @@ const FinanceAdminScreen = ({ navigation }: any) => {
       <SafeAreaView style={styles.safe}>
         <ScreenHeader title="Finance" rightElement={myLedgerButton} />
         <View style={styles.tabsWrap}>
-          <FinanceDomainTabs value={domain} onChange={setDomain} />
+          <FinanceDomainTabs value={domain} onChange={handleDomainChange} />
         </View>
         <ContributionsAdminPanel navigation={navigation} />
       </SafeAreaView>
@@ -447,7 +455,7 @@ const FinanceAdminScreen = ({ navigation }: any) => {
       </BreakdownSheet>
       <ScreenHeader title="Finance" rightElement={myLedgerButton} />
       <View style={styles.tabsWrap}>
-        <FinanceDomainTabs value={domain} onChange={setDomain} />
+        <FinanceDomainTabs value={domain} onChange={handleDomainChange} />
       </View>
       <FlatList
         data={filteredMembers}
@@ -516,6 +524,13 @@ const FinanceAdminScreen = ({ navigation }: any) => {
                 onPress={() =>
                   navigation.navigate("Reports", { presetType: "ledger" })
                 }
+              />
+              {/* No "Expenses" button here: the Expenses tab in
+                  FinanceDomainTabs already reaches the list. Settings keeps
+                  its button because nothing else routes to it. */}
+              <OutlineButton
+                label="Expense Settings"
+                onPress={() => navigation.navigate("ExpenseSettings")}
               />
             </View>
             <Text style={styles.sectionLabel}>NEW CHARGE</Text>

@@ -169,6 +169,46 @@ const seed = async () => {
       failureReason: null,
       appliedEntryId: null,
     });
+    // Expenses: officer-1 is an approver but not an admin, so the officer
+    // branch of the read rule is proved on its own rather than through isAdmin.
+    await db.doc("users/officer-1").set(userRecord("officer-1"));
+    await db.doc("organisations/org-1").set({
+      orgId: "org-1",
+      name: "Tiwani Test Org",
+      expense: {
+        enabled: true,
+        approvalChain: [
+          { step: 1, title: "Committee Chairman", approverUids: ["officer-1"] },
+        ],
+        treasurerUids: ["admin-1"],
+        selfApprovalPolicy: "block",
+        officerUids: ["officer-1", "admin-1"],
+      },
+    });
+    await db.doc("expense_requests/expense-1").set({
+      requestId: "expense-1",
+      orgId: "org-1",
+      memberId: "member-1",
+      memberName: "Member One",
+      title: "Chairs for the August meeting",
+      category: "equipment",
+      amount: 5000,
+      status: "pending_approval",
+      currentStep: 1,
+      revision: 0,
+      approvals: [],
+      evidence: [
+        {
+          kind: "purchase",
+          storagePath: "orgs/org-1/expenses/expense-1/receipt.jpg",
+          fileName: "receipt.jpg",
+          contentType: "image/jpeg",
+        },
+      ],
+      hasPurchaseEvidence: true,
+      noPurchaseEvidenceReason: null,
+      createdAt: new Date("2026-08-01T00:00:00.000Z"),
+    });
     await db.doc("join_requests/request-1").set({
       requestId: "request-1",
       orgId: "org-1",
@@ -552,6 +592,42 @@ describe("Firestore security rules", () => {
         completedAt: null,
       }),
     );
+  });
+
+  it("scopes expense reads to the claimant, admins and expense officers, and blocks all client writes", async () => {
+    const ownerDb = testEnv.authenticatedContext("member-1").firestore();
+    const officerDb = testEnv.authenticatedContext("officer-1").firestore();
+    const adminDb = testEnv.authenticatedContext("admin-1").firestore();
+    const otherMemberDb = testEnv.authenticatedContext("member-2").firestore();
+    const otherOrgDb = testEnv.authenticatedContext("other-org-member").firestore();
+
+    await assertSucceeds(ownerDb.doc("expense_requests/expense-1").get());
+    await assertSucceeds(officerDb.doc("expense_requests/expense-1").get());
+    await assertSucceeds(adminDb.doc("expense_requests/expense-1").get());
+
+    // An ordinary member must not see someone else's claim, and nobody
+    // outside the organisation may see it at all.
+    await assertFails(otherMemberDb.doc("expense_requests/expense-1").get());
+    await assertFails(otherOrgDb.doc("expense_requests/expense-1").get());
+
+    // Every write goes through a callable. No client may file, approve or pay
+    // by writing the document directly.
+    await assertFails(
+      ownerDb.doc("expense_requests/expense-2").set({
+        requestId: "expense-2",
+        orgId: "org-1",
+        memberId: "member-1",
+        amount: 5000,
+        status: "pending_approval",
+      }),
+    );
+    await assertFails(
+      officerDb.doc("expense_requests/expense-1").update({ status: "approved_awaiting_payment" }),
+    );
+    await assertFails(
+      adminDb.doc("expense_requests/expense-1").update({ status: "paid" }),
+    );
+    await assertFails(ownerDb.doc("expense_requests/expense-1").delete());
   });
 
   it("scopes payment_intents reads to the owning member or a same-org admin, and blocks all client writes", async () => {

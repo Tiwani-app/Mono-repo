@@ -49,6 +49,18 @@ interface PublishOrgAnnouncementInput {
    * money must never go out org-wide.
    */
   memberUid?: string | null;
+  /**
+   * Deliver even if the member has muted this notification type.
+   *
+   * Reserved for notices that ask someone to *act*, not to be informed: an
+   * expense waiting on an approver, for instance. Muting "finance" is a
+   * reasonable thing for a member to do about dues reminders, but it must not
+   * quietly stop the person who has to approve a payment from hearing about
+   * it - the claim would simply sit there.
+   *
+   * Do not set this on anything the member can safely ignore.
+   */
+  requiresAction?: boolean;
   relatedDocId?: string | null;
   sentBy?: string | null;
   target?: NotificationTarget | null;
@@ -242,7 +254,11 @@ const markInvalidTokens = async (
 const filterTokensByPreference = async (
   tokenDocs: QueryDocumentSnapshot[],
   type: NotificationType,
+  requiresAction = false,
 ): Promise<QueryDocumentSnapshot[]> => {
+  if (requiresAction) {
+    return tokenDocs;
+  }
   const preferenceField = NOTIFICATION_PREFERENCE_FIELD[type];
   if (!preferenceField) {
     return tokenDocs;
@@ -320,6 +336,7 @@ export const publishOrgAnnouncement = async (
   const tokenDocs = await filterTokensByPreference(
     eligibleTokenDocs,
     input.type,
+    input.requiresAction === true,
   );
 
   let delivered = 0;

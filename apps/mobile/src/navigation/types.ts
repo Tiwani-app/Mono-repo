@@ -42,6 +42,11 @@ export type FinanceStackParamList = {
   PaystackCheckout: { authorizationUrl: string; intentId: string };
   NairaPayments: undefined;
   PaymentStatus: { intentId: string };
+  ExpenseList: undefined;
+  ExpenseForm: { requestId?: string } | undefined;
+  ExpenseDetail: { requestId: string };
+  ExpensePayment: { requestId: string };
+  ExpenseSettings: undefined;
   Reports:
     | {
         presetType?: "dues" | "ledger" | "contributions" | "statement";

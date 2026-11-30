@@ -24,6 +24,15 @@ export {
   reviewContributionWithdrawal,
 } from "./contributions";
 export {
+  cancelExpenseRequest,
+  holdExpenseRequest,
+  markExpenseRequestPaid,
+  releaseExpenseRequest,
+  reviewExpenseRequest,
+  submitExpenseRequest,
+  updateExpenseSettings,
+} from "./expenses";
+export {
   checkPaymentStatus,
   expirePendingPaymentIntents,
   getPaystackRate,

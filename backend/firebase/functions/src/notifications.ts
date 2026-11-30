@@ -6,7 +6,7 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 import { requireActiveUser } from "./authz";
 import { publishOrgAnnouncement } from "./activityNotifications";
 import { db } from "./firebase";
-import { stringField } from "./validation";
+import { optionalStringField, stringField } from "./validation";
 
 const notificationTypes = [
   "event",
@@ -27,12 +27,6 @@ const notificationTypeField = (data: unknown): NotificationType => {
   }
   return type as NotificationType;
 };
-
-const optionalStringField = (
-  data: unknown,
-  field: string,
-  options: { maxLength?: number } = {},
-): string => stringField(data, field, { ...options, required: false });
 
 const deleteDisabledPushTokens = async (orgId?: string) => {
   let query = db.collection("device_tokens").where("disabled", "==", true);

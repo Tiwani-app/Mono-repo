@@ -5,7 +5,7 @@ import { publishOrgAnnouncement } from "./activityNotifications";
 import { assertSameOrg, requireActiveUser } from "./authz";
 import { db } from "./firebase";
 import { AuthenticatedUser } from "./types";
-import { stringField } from "./validation";
+import { recordFromData, stringField } from "./validation";
 
 interface RaceResult {
   raceId: string;
@@ -22,9 +22,6 @@ interface VoterReceipt {
 }
 
 const electionRoles = ["admin", "electoral_chairman"] as const;
-
-const recordFromData = (data: unknown): Record<string, unknown> =>
-  data && typeof data === "object" ? (data as Record<string, unknown>) : {};
 
 const choicesField = (data: unknown): Record<string, string> => {
   const choices = recordFromData(data).choices;

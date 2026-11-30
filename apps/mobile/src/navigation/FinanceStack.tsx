@@ -7,6 +7,11 @@ import ContributeScreen from '../screens/finance/ContributeScreen';
 import ContributionPoolFormScreen from '../screens/finance/ContributionPoolFormScreen';
 import ContributionPoolMembersScreen from '../screens/finance/ContributionPoolMembersScreen';
 import DuesPeriodFormScreen from '../screens/finance/DuesPeriodFormScreen';
+import ExpenseDetailScreen from '../screens/finance/ExpenseDetailScreen';
+import ExpenseFormScreen from '../screens/finance/ExpenseFormScreen';
+import ExpenseListScreen from '../screens/finance/ExpenseListScreen';
+import ExpensePaymentScreen from '../screens/finance/ExpensePaymentScreen';
+import ExpenseSettingsScreen from '../screens/finance/ExpenseSettingsScreen';
 import DuesPeriodMembersScreen from '../screens/finance/DuesPeriodMembersScreen';
 import FinanceAdminScreen from '../screens/finance/FinanceAdminScreen';
 import MyContributionsScreen from '../screens/finance/MyContributionsScreen';
@@ -43,6 +48,11 @@ const FinanceStack = () => {
     />
     <Stack.Screen name="DuesPeriodForm" component={DuesPeriodFormScreen} />
     <Stack.Screen name="DuesPeriodMembers" component={DuesPeriodMembersScreen} />
+    <Stack.Screen name="ExpenseList" component={ExpenseListScreen} />
+    <Stack.Screen name="ExpenseForm" component={ExpenseFormScreen} />
+    <Stack.Screen name="ExpenseDetail" component={ExpenseDetailScreen} />
+    <Stack.Screen name="ExpensePayment" component={ExpensePaymentScreen} />
+    <Stack.Screen name="ExpenseSettings" component={ExpenseSettingsScreen} />
     <Stack.Screen name="RecordPayment" component={RecordPaymentScreen} />
     <Stack.Screen name="PayCharge" component={PayChargeScreen} />
     <Stack.Screen name="Contribute" component={ContributeScreen} />

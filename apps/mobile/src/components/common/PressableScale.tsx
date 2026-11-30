@@ -71,6 +71,18 @@ const PressableScale = ({
   );
 
   const animatedStyle = useMemo(() => {
+    /**
+     * A disabled control contributes no animated style at all.
+     *
+     * It never animates anyway - presses do not fire - and an animated
+     * `opacity` would be applied *after* the caller's style, overriding
+     * whatever dimming they use to show the control is unavailable. That made
+     * every disabled button in the app look live.
+     */
+    if (disabled) {
+      return null;
+    }
+
     const opacity = pressed.interpolate({
       inputRange: [0, 1],
       outputRange: [1, motion.pressOpacity],
@@ -93,7 +105,7 @@ const PressableScale = ({
         },
       ],
     };
-  }, [pressed, reduceMotion, scaleTo]);
+  }, [disabled, pressed, reduceMotion, scaleTo]);
 
   return (
     <AnimatedPressable

@@ -67,4 +67,4 @@ export interface ContributionWithdrawRequest {
   paidAt: Date | null;
 }
 
-export type FinanceDomain = "contributions" | "dues";
+export type FinanceDomain = "contributions" | "dues" | "expenses";

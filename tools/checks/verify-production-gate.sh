@@ -350,4 +350,9 @@ for (const profile of ['production', 'productionCandidate']) {
 }
 NODE
 
+# Firestore refuses an un-indexed ordered query in production, while the
+# emulator creates indexes on demand - so this gap is invisible to every local
+# test and surfaces only when a real member opens the screen.
+node "$(dirname "$0")/verify-firestore-indexes.js" || exit 1
+
 echo "Static production-gate checks passed."

@@ -3,6 +3,7 @@ import {
   LibraryDocumentStatus,
 } from "../types/library";
 import { DataSyncSnapshotMeta } from "../types/sync";
+import { sanitizeStorageFileName } from "../utils/sanitizeStorageFileName";
 import { firebaseStorage } from "../config/firebase";
 import { libraryDocumentFromRecord } from "./converters/libraryConverter";
 import {
@@ -35,13 +36,6 @@ type UploadedLibraryFileMetadata = Pick<
 
 const MAX_LIBRARY_UPLOAD_BYTES = 20 * 1024 * 1024;
 
-const sanitizeStorageFileName = (name: string) =>
-  name
-    .trim()
-    .replace(/[^a-zA-Z0-9._-]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 120) || "library-document.pdf";
-
 const assertPdfUpload = (file: LibraryUploadFile) => {
   const lowerName = file.name.trim().toLowerCase();
   if (!lowerName.endsWith(".pdf") && file.mimeType !== "application/pdf") {
@@ -58,7 +52,10 @@ const uploadLibraryFile = async (
   file: LibraryUploadFile,
 ): Promise<UploadedLibraryFileMetadata> => {
   assertPdfUpload(file);
-  const storagePath = `organisations/${orgId}/library/${documentId}/${sanitizeStorageFileName(file.name)}`;
+  const storagePath = `organisations/${orgId}/library/${documentId}/${sanitizeStorageFileName(
+    file.name,
+    "library-document.pdf",
+  )}`;
   const ref = firebaseStorage().ref(storagePath);
   await ref.putFile(file.uri, { contentType: "application/pdf" });
   let fileURL: string | null = null;
